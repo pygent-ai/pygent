@@ -1319,7 +1319,7 @@ class PygentRuntimeService:
         *,
         deadline: float | None = None,
     ) -> Any:
-        """Claim and resume one non-terminal durable Pygent execution."""
+        """Resume a durable Pygent turn or settle it if its owner cannot resume."""
 
         await self.initialize()
         if deadline is None:
@@ -1348,6 +1348,8 @@ class PygentRuntimeService:
             realtime_interaction_enabled=realtime_enabled_for(recovered_session),
         )
         bound = await self.bind(agent, agent)
+        if bound.durability.recovery_level == "none":
+            return await self.runtime._finish_unrecoverable_execution(bound, stored)
         await self.runtime.recover_tool_jobs(bound)
         lease_wait_deadline = min(
             deadline,

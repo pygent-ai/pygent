@@ -14,8 +14,12 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import sqlite3
+import sys
 import time
 from collections.abc import Mapping
+from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -30,6 +34,7 @@ from pygent.agent.pygent_v1.runtime.realtime.speak import SPEAK_TOOL_NAME
 from pygent.agent.pygent_v1.schema import build_run_config
 from pygent.agent.pygent_v1.schema.models import RealtimeInteractionConfig
 from pygent.agent.pygent_v1.sessions.manager import SessionManager
+from pygent.core import ExecutionFailureError
 
 _DRAFT = "重构完成,改动 A/B/C"
 _FORK_REPLY = "收到,我看一下"
@@ -854,6 +859,154 @@ async def test_restarted_host_reconciles_committed_turn_without_running_it_again
     finally:
         await restarted.aclose()
         await original.aclose()
+        await harness.server.aclose()
+
+
+async def test_killed_host_turn_is_finalized_after_its_claim_expires(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    harness = await _harness(
+        tmp_path,
+        [
+            {"gate": asyncio.Event(), "response": _text_response("interrupted")},
+            {"response": _text_response("next turn")},
+        ],
+    )
+    session_id = harness.manager.create("chat", mode="chat").session_id
+    submit = {
+        "config": harness.config,
+        "manager": harness.manager,
+        "session_id": session_id,
+        "interactive_approvals": False,
+    }
+    child = None
+    try:
+        child = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-c",
+            """\
+import asyncio
+import json
+import sys
+
+from pygent.agent.pygent_v1.orchestration.execution_host import LocalExecutionHost
+from pygent.agent.pygent_v1.schema import build_run_config
+from pygent.agent.pygent_v1.sessions.manager import SessionManager
+
+async def main():
+    workspace, home, model_config, session_id, system_prompt = sys.argv[1:]
+    config = build_run_config(
+        workspace_root=workspace,
+        user_pygent_root=home,
+        model_config_mapping=json.loads(model_config),
+        default_model_group="default",
+        system_prompt=system_prompt,
+    )
+    host = LocalExecutionHost(credential_environ={})
+    delivery = await host.deliver_user_message(
+        config=config, manager=SessionManager(config), session_id=session_id,
+        message="interrupted", input_id="interrupted", interactive_approvals=False,
+    )
+    await delivery.turn.result()
+
+asyncio.run(main())
+""",
+            harness.config.workspace_root,
+            harness.config.user_pygent_root,
+            json.dumps(_model_mapping(harness.server.url)),
+            session_id,
+            harness.config.system_prompt,
+        )
+        assert await asyncio.wait_for(harness.server.received.get(), 15) == 0
+        child.kill()
+        await asyncio.wait_for(child.wait(), 5)
+
+        store = harness.host.coordinator.delivery_store(harness.manager)
+        lane = f"user:{session_id}"
+        delivery = await store.run(store.get, lane, "interrupted")
+        assert delivery["receipt"] is None
+        prefix, execution_id = delivery["target"].split(":", 1)
+        assert prefix == "turn"
+        with store.transaction() as db:
+            db.execute(
+                "UPDATE deliveries SET expires=0 WHERE lane=? AND key=?",
+                (lane, "interrupted"),
+            )
+        service = await _acquire_service(harness)
+        # Keep the SQLite journal enabled while exercising a binding that
+        # cannot resume its module graph, as in the reported configuration.
+        durability_report = service.runtime._durability_report
+        bound_for_recovery = asyncio.Event()
+
+        def without_graph_recovery(*args: Any, **kwargs: Any) -> Any:
+            bound_for_recovery.set()
+            return replace(durability_report(*args, **kwargs), recovery_level="none")
+
+        monkeypatch.setattr(service.runtime, "_durability_report", without_graph_recovery)
+        await harness.host.recover_pending_messages(
+            config=harness.config, manager=harness.manager
+        )
+        await asyncio.wait_for(bound_for_recovery.wait(), 5)
+        recovering = await harness.host.coordinator.find_delivery_turn(execution_id)
+        assert recovering is not None
+        with pytest.raises(TimeoutError):
+            await asyncio.wait_for(recovering.wait_ready(), 0.2)
+        snapshot = await (
+            await service.runtime.get_execution_handle(execution_id)
+        ).snapshot()
+        assert not snapshot.status.terminal
+        assert snapshot.phase.value == "starting"
+        assert snapshot.owner_state.value == "active"
+        assert (await store.run(store.get, lane, "interrupted"))["receipt"] is None
+
+        # Expire the execution claim separately from the delivery claim.
+        with closing(sqlite3.connect(service.history_path)) as db, db:
+            db.execute(
+                "INSERT OR IGNORE INTO execution_inboxes VALUES (?, 0, 0)",
+                (execution_id,),
+            )
+            db.execute(
+                "UPDATE execution_claims SET expires_at=0 WHERE execution_id=?",
+                (execution_id,),
+            )
+
+        later = await harness.host.deliver_user_message(
+            **submit, message="next", input_id="next"
+        )
+        assert later.turn is not None
+        assert (await asyncio.wait_for(later.turn.result(), 10))[
+            0
+        ].content == "next turn"
+        receipt = json.loads(
+            (await store.run(store.get, lane, "interrupted"))["receipt"]
+        )
+        assert receipt["status"] == "error"
+        assert receipt["execution_id"] == execution_id
+        handle = await service.runtime.get_execution_handle(execution_id)
+        with pytest.raises(ExecutionFailureError) as failure:
+            await handle.result()
+        assert failure.value.failure.kind == "execution_owner_lost"
+        async with handle.subscribe() as subscription:
+            events = [event async for event in subscription]
+        assert events[-1].kind == "execution.failed"
+        assert len(harness.server.requests) == 2
+        with closing(sqlite3.connect(service.history_path)) as db:
+            assert db.execute(
+                "SELECT sealed FROM execution_inboxes WHERE execution_id=?",
+                (execution_id,),
+            ).fetchone() == (1,)
+            assert (
+                db.execute(
+                    "SELECT 1 FROM execution_claims WHERE execution_id=?",
+                    (execution_id,),
+                ).fetchone()
+                is None
+            )
+    finally:
+        if child is not None and child.returncode is None:
+            child.kill()
+            await child.wait()
+        await harness.host.aclose()
         await harness.server.aclose()
 
 

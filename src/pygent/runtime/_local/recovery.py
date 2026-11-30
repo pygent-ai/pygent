@@ -24,7 +24,7 @@ from ..api import (
     ExecutionStatus,
 )
 from ..codec import invocation_from_dict
-from .handles import _LocalBoundModule, _LocalExecutionHandle
+from .handles import _DurableExecutionHandle, _LocalBoundModule, _LocalExecutionHandle
 from .policies import _finite_deadline_requirement
 from .state import _ExecutionRecord
 
@@ -33,6 +33,86 @@ OutputMessageT = TypeVar("OutputMessageT", bound=Message)
 
 
 class _RecoveryMixin:
+    async def _finish_unrecoverable_execution(
+        self,
+        bound: _LocalBoundModule[InputMessageT, OutputMessageT],
+        stored: StoredExecution,
+    ) -> _DurableExecutionHandle[OutputMessageT]:
+        """Settle a persisted invocation whose binding cannot resume it."""
+        history = self.history
+        assert history is not None
+        execution_id = stored.execution_id
+        owner_id = f"{self._recovery_owner_id}:orphan:{uuid.uuid4()}"
+        while True:
+            state = await history._execution_status(execution_id)
+            if state is None:
+                raise KeyError(f"unknown durable execution {execution_id!r}")
+            if ExecutionStatus(state.status).terminal:
+                break
+            if not state.owner_active:
+                fence = await history.claim_execution(
+                    execution_id=execution_id,
+                    owner_id=owner_id,
+                    lease_ttl=self._recovery_lease_ttl,
+                )
+                if fence is not None:
+                    await self._finalize_unrecoverable_claim(
+                        bound, stored, owner_id, fence
+                    )
+                    break
+            await asyncio.sleep(0.1)
+
+        terminal = await history.get_execution(execution_id)
+        if terminal is None:
+            raise KeyError(f"unknown durable execution {execution_id!r}")
+        return _DurableExecutionHandle(history, terminal, self.context_codec_registry)
+
+    async def _finalize_unrecoverable_claim(
+        self,
+        bound: _LocalBoundModule[Any, Any],
+        stored: StoredExecution,
+        owner_id: str,
+        fence: int,
+    ) -> None:
+        history = self.history
+        assert history is not None
+        execution_id = stored.execution_id
+        try:
+            # Read the cursor and attempt after taking the fence. The previous
+            # owner may have advanced both while it still held the claim.
+            state = await history._execution_status(execution_id)
+            if state is None:
+                raise KeyError(f"unknown durable execution {execution_id!r}")
+            record = _ExecutionRecord(
+                execution_id=execution_id,
+                request_id=stored.request_id,
+                trace_id=stored.trace_id,
+                root_span_id=str(uuid.uuid4()),
+                binding_state=self._state_for(bound.binding),
+                plan=bound.plan,
+                graph=bound.graph,
+                deadline=None,
+                history=history,
+                history_started=True,
+                attempt_id=state.attempt_id or str(uuid.uuid4()),
+                next_sequence=state.last_sequence + 1,
+            )
+            kind = "execution_owner_lost"
+            message = "Execution owner was lost and the binding cannot resume it"
+            with owner_scope(execution_id, owner_id, fence):
+                await record.finalize(
+                    status=ExecutionStatus.FAILED,
+                    terminal_events=(
+                        ("execution.failed", {"error_type": kind, "message": message}),
+                    ),
+                    error={"type": kind, "message": message},
+                )
+        except BaseException:
+            await history.release_execution_claim(
+                execution_id=execution_id, owner_id=owner_id, fencing_token=fence
+            )
+            raise
+
     async def recover(
         self,
         bound: _LocalBoundModule[InputMessageT, OutputMessageT],
