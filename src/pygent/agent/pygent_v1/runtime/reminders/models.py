@@ -5,6 +5,10 @@ from enum import StrEnum
 from pathlib import Path
 
 from pygent.agent.pygent_v1.schema import BashCliPreset
+from pygent.agent.pygent_v1.schema.models import (
+    ENVIRONMENT_OBSERVATION_ITEMS,
+    EnvironmentObservationItem,
+)
 
 
 class BootstrapStatus(StrEnum):
@@ -27,6 +31,9 @@ class ReminderScope:
     # Runtime-owned directory inside the workspace (RunConfig.workspace_runtime_dir);
     # git observations exclude it so runtime writes never read as user changes.
     workspace_runtime_dir: str = ".pygent_v1"
+    observation_items: tuple[EnvironmentObservationItem, ...] = (
+        ENVIRONMENT_OBSERVATION_ITEMS
+    )
 
 
 @dataclass(frozen=True, slots=True)

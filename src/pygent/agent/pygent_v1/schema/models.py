@@ -326,6 +326,14 @@ def default_cli_bash_presets() -> list[BashCliPreset]:
     ]
 
 
+EnvironmentObservationItem = Literal["git", "cli", "skills"]
+ENVIRONMENT_OBSERVATION_ITEMS: tuple[EnvironmentObservationItem, ...] = (
+    "git",
+    "cli",
+    "skills",
+)
+
+
 @dataclass(slots=True)
 class RunConfig:
     workspace_root: str
@@ -390,8 +398,23 @@ class RunConfig:
         default_factory=RealtimeInteractionConfig
     )
     scheduler: SchedulerConfig = field(default_factory=SchedulerConfig)
+    environment_observation_enabled: bool = True
+    environment_observation_items: (
+        tuple[EnvironmentObservationItem, ...] | list[EnvironmentObservationItem]
+    ) = ENVIRONMENT_OBSERVATION_ITEMS
 
     def __post_init__(self) -> None:
+        if not isinstance(self.environment_observation_enabled, bool):
+            raise ValueError("environment_observation_enabled must be a boolean")
+        items = self.environment_observation_items
+        if not isinstance(items, (tuple, list)):
+            raise ValueError("environment_observation_items must be a list or tuple")
+        for item in items:
+            if item not in ENVIRONMENT_OBSERVATION_ITEMS:
+                raise ValueError(f"Unknown environment observation item: {item!r}")
+        self.environment_observation_items = tuple(
+            item for item in ENVIRONMENT_OBSERVATION_ITEMS if item in items
+        )
         self.workspace_root = _abs_path(self.workspace_root)
         self.user_pygent_root = _abs_path(self.user_pygent_root or user_pygent_root())
         self.pygent_root = _abs_path(
@@ -686,6 +709,9 @@ def build_run_config(
     user_pygent_root: str | Path | None = None,
     max_steps: int | None = None,
     system_prompt: str = "",
+    environment_observation_enabled: bool = True,
+    environment_observation_items: tuple[EnvironmentObservationItem, ...]
+    | list[EnvironmentObservationItem] = ENVIRONMENT_OBSERVATION_ITEMS,
 ) -> RunConfig:
     """Programmatic :class:`RunConfig` entry: no config file, no credentials.
 
@@ -710,6 +736,8 @@ def build_run_config(
         user_pygent_root="" if user_pygent_root is None else str(user_pygent_root),
         max_steps=-1 if max_steps is None else int(max_steps),
         system_prompt=str(system_prompt),
+        environment_observation_enabled=environment_observation_enabled,
+        environment_observation_items=environment_observation_items,
         resolved_agent=ResolvedAgentConfig(
             alias=agent_alias,
             default_model_group=default_model_group,

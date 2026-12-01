@@ -42,6 +42,11 @@ class ReminderStateStore:
                 value.get("consumed_by_execution_id") or ""
             ),
             "last_error": str(value.get("last_error") or ""),
+            **(
+                {"observation_items": value["observation_items"]}
+                if isinstance(value.get("observation_items"), list)
+                else {}
+            ),
         }
 
     def save_bootstrap(self, scope: ReminderScope, state: dict[str, Any]) -> None:

@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 from pygent.agent.pygent_v1.core.io import read_json
 from pygent.agent.pygent_v1.schema import RunConfig
+from pygent.agent.pygent_v1.schema.models import ENVIRONMENT_OBSERVATION_ITEMS
 
 from .bootstrap import build_initial_snapshot
 from .cli_context import detect_cli_changes
@@ -45,6 +47,11 @@ class ReminderService:
             user_skills_dir=(user_pygent_root / "skills").expanduser().resolve(),
             project_skills_dir=(project_pygent_root / "skills").expanduser().resolve(),
             workspace_runtime_dir=self.config.workspace_runtime_dir,
+            observation_items=(
+                tuple(self.config.environment_observation_items)
+                if self.config.environment_observation_enabled
+                else ()
+            ),
         )
 
     def prewarm_session(self, session_id: str) -> asyncio.Task[None] | None:
@@ -53,11 +60,11 @@ class ReminderService:
         scope = self.scope(session_id)
         state = self.store.load_bootstrap(scope)
         status = state["status"]
-        if status in {
-            BootstrapStatus.READY.value,
-            BootstrapStatus.CLAIMED.value,
-            BootstrapStatus.CONSUMED.value,
-        }:
+        if status in {BootstrapStatus.CLAIMED.value, BootstrapStatus.CONSUMED.value}:
+            return None
+        if status == BootstrapStatus.READY.value and self._snapshot_matches(
+            scope, state
+        ):
             return None
         if status == BootstrapStatus.PENDING.value and self._has_existing_user_history(
             scope
@@ -102,6 +109,8 @@ class ReminderService:
                 raise RuntimeError(
                     f"initial runtime context reached unexpected state {status!r}"
                 )
+            if not self._snapshot_matches(scope, state):
+                return None
             return self.store.load_snapshot(scope).content or None
 
     async def acknowledge_initial(
@@ -147,24 +156,31 @@ class ReminderService:
     ) -> str | None:
         if not has_results:
             return None
-        completed = self._take_completed_observation(session_id)
         scope = self.scope(session_id)
-        async with self._lock(session_id):
-            immediate = await asyncio.to_thread(
-                self._observe_fast_sync,
-                scope,
-                bash_commands,
-                file_mutation,
-            )
-        active = self._observations.get(session_id)
-        if active is None:
-            self._start_git_observation(session_id)
-        elif not active.done():
-            self._queued_observations.add(session_id)
+        git_enabled = "git" in scope.observation_items
+        completed = (
+            self._take_completed_observation(session_id) if git_enabled else None
+        )
+        immediate: list[ReminderSection] = []
+        cli_commands = bash_commands if "cli" in scope.observation_items else ()
+        check_skills = file_mutation and "skills" in scope.observation_items
+        if cli_commands or check_skills:
+            async with self._lock(session_id):
+                immediate = await asyncio.to_thread(
+                    self._observe_fast_sync, scope, cli_commands, check_skills
+                )
+        if git_enabled:
+            active = self._observations.get(session_id)
+            if active is None:
+                self._start_git_observation(session_id)
+            elif not active.done():
+                self._queued_observations.add(session_id)
         sections = [*immediate, *([completed] if completed is not None else [])]
         return render_context_body(sections)
 
     async def collect_pending(self, session_id: str) -> str | None:
+        if "git" not in self.scope(session_id).observation_items:
+            return None
         result = self._take_completed_observation(session_id)
         return render_context_body([result]) if result is not None else None
 
@@ -187,11 +203,15 @@ class ReminderService:
     async def _prepare(self, scope: ReminderScope) -> None:
         async with self._lock(scope.session_id):
             state = self.store.load_bootstrap(scope)
-            if state["status"] in {
-                BootstrapStatus.READY.value,
+            status = state["status"]
+            if status in {
                 BootstrapStatus.CLAIMED.value,
                 BootstrapStatus.CONSUMED.value,
             }:
+                return
+            if status == BootstrapStatus.READY.value and self._snapshot_matches(
+                scope, state
+            ):
                 return
             state.update({"status": BootstrapStatus.PREPARING.value, "last_error": ""})
             self.store.save_bootstrap(scope, state)
@@ -208,6 +228,7 @@ class ReminderService:
                         "status": BootstrapStatus.READY.value,
                         "snapshot_id": snapshot.snapshot_id,
                         "prepared_at": snapshot.prepared_at,
+                        "observation_items": list(scope.observation_items),
                         "last_error": "",
                     }
                 )
@@ -222,6 +243,12 @@ class ReminderService:
                 )
                 self.store.save_bootstrap(scope, state)
             raise
+
+    @staticmethod
+    def _snapshot_matches(scope: ReminderScope, state: dict[str, Any]) -> bool:
+        return tuple(state.get("observation_items", ENVIRONMENT_OBSERVATION_ITEMS)) == (
+            scope.observation_items
+        )
 
     def _observe_fast_sync(
         self,

@@ -18,10 +18,22 @@ def build_initial_snapshot(
     scope: ReminderScope,
 ) -> tuple[InitialSnapshot, dict[str, object]]:
     prepared_at = _now()
-    cli_section, cli_state = collect_initial_cli(scope.cli_bash_presets)
-    skills_section, skills_state = collect_initial_skills(scope)
-    git_snapshot = capture_git_snapshot(
-        scope.workspace_root, exclude_dirs=(scope.workspace_runtime_dir,)
+    cli_section, cli_state = (
+        collect_initial_cli(scope.cli_bash_presets)
+        if "cli" in scope.observation_items
+        else (None, {})
+    )
+    skills_section, skills_state = (
+        collect_initial_skills(scope)
+        if "skills" in scope.observation_items
+        else (None, {})
+    )
+    git_snapshot = (
+        capture_git_snapshot(
+            scope.workspace_root, exclude_dirs=(scope.workspace_runtime_dir,)
+        )
+        if "git" in scope.observation_items
+        else None
     )
     git_section = (
         render_git_section(git_snapshot, reason="session-baseline")
