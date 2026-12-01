@@ -405,10 +405,14 @@ class RunConfig:
 
     def __post_init__(self) -> None:
         if not isinstance(self.environment_observation_enabled, bool):
-            raise ValueError("environment_observation_enabled must be a boolean")
+            raise ValueError(  # noqa: TRY004
+                "environment_observation_enabled must be a boolean"
+            )
         items = self.environment_observation_items
         if not isinstance(items, (tuple, list)):
-            raise ValueError("environment_observation_items must be a list or tuple")
+            raise ValueError(  # noqa: TRY004
+                "environment_observation_items must be a list or tuple"
+            )
         for item in items:
             if item not in ENVIRONMENT_OBSERVATION_ITEMS:
                 raise ValueError(f"Unknown environment observation item: {item!r}")
