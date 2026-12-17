@@ -26,14 +26,19 @@ _TOKEN_PLAN_ROOT = "https://token-plan.cn-beijing.maas.aliyuncs.com"
 _OPENAI_BASE = f"{_TOKEN_PLAN_ROOT}/compatible-mode/v1"
 _ANTHROPIC_BASE = f"{_TOKEN_PLAN_ROOT}/apps/anthropic"
 _TEXT_MODELS = (
+    "qwen4-max",
     "qwen3.8-max",
     "qwen3.8-flash",
     "qwen3.7-max",
     "qwen3.7-plus",
     "qwen3.6-flash",
+    "deepseek-v4.1-flash-1214",
+    "deepseek-v4.1-flash-1017",
+    "deepseek-v4.1-flash",
     "deepseek-v4-pro",
     "deepseek-v4-pro-0813",
     "deepseek-v4-flash-0731",
+    "glm-5.4",
     "glm-5.2",
 )
 
@@ -84,6 +89,9 @@ def probe_inventory() -> tuple[ProbeSpec, ...]:
         ProbeSpec("happyhorse-1.1-i2v", ("dashscope_video_generation",)),
         ProbeSpec("happyhorse-1.1-t2v", ("dashscope_video_generation",)),
         ProbeSpec("happyhorse-1.1-r2v", ("dashscope_video_generation",)),
+        ProbeSpec("wan3.0-video", ("dashscope_video_generation",)),
+        ProbeSpec("happywan", ("dashscope_video_generation",)),
+        ProbeSpec("decision-model", ("openai_chat_completions",)),
         ProbeSpec("qwen-audio-3.0-tts-plus", ("dashscope_speech_synthesis",)),
         ProbeSpec("qwen-audio-3.0-realtime-plus", ("dashscope_realtime",)),
         ProbeSpec("qwen-audio-3.0-asr-flash", ("dashscope_speech_recognition",)),

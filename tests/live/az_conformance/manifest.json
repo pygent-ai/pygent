@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "snapshot": {
-    "captured_at": "2026-09-21",
-    "count": 213,
-    "sha256": "a043b70ad3e56ae84bbd70eb248ba134d0f8711e69bcd49b27f7bdb462e79859"
+    "captured_at": "2026-12-16",
+    "count": 252,
+    "sha256": "f9fdef7e0cdac54758e40bc8061e1eb59cf906a10f95112031be7a2531ce0b0c"
   },
   "routes": [
     {
@@ -257,6 +257,66 @@
       "catalog_eligible": false
     },
     {
+      "route_id": "MiniMax-M3.1-Flash",
+      "kind": "official_model",
+      "canonical_provider": "minimax",
+      "canonical_model_id": "MiniMax-M3.1-Flash",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "reasoning",
+            "image_input",
+            "video_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "MiniMax-M4",
+      "kind": "official_model",
+      "canonical_provider": "minimax",
+      "canonical_model_id": "MiniMax-M4",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "reasoning",
+            "image_input",
+            "video_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "MiniMax-M4-Highspeed",
+      "kind": "official_model",
+      "canonical_provider": "minimax",
+      "canonical_model_id": "MiniMax-M4-Highspeed",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "reasoning",
+            "image_input",
+            "video_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "chatgpt-4o-latest",
       "kind": "official_model",
       "canonical_provider": "openai",
@@ -340,6 +400,27 @@
       "catalog_eligible": false
     },
     {
+      "route_id": "claude-fable-5-2",
+      "kind": "official_model",
+      "canonical_provider": "anthropic",
+      "canonical_model_id": "claude-fable-5-2",
+      "protocols": [
+        {
+          "protocol": "anthropic_messages",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "claude-haiku-4-5-20251001",
       "kind": "official_model",
       "canonical_provider": "anthropic",
@@ -359,6 +440,27 @@
         },
         {
           "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "claude-haiku-5-5",
+      "kind": "official_model",
+      "canonical_provider": "anthropic",
+      "canonical_model_id": "claude-haiku-5-5",
+      "protocols": [
+        {
+          "protocol": "anthropic_messages",
           "required_scenarios": [
             "text",
             "text_stream",
@@ -703,6 +805,27 @@
       "catalog_eligible": true
     },
     {
+      "route_id": "claude-opus-5-5",
+      "kind": "official_model",
+      "canonical_provider": "anthropic",
+      "canonical_model_id": "claude-opus-5-5",
+      "protocols": [
+        {
+          "protocol": "anthropic_messages",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "claude-sonnet-4-6",
       "kind": "official_model",
       "canonical_provider": "anthropic",
@@ -821,6 +944,27 @@
         },
         {
           "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "claude-sonnet-5-5",
+      "kind": "official_model",
+      "canonical_provider": "anthropic",
+      "canonical_model_id": "claude-sonnet-5-5",
+      "protocols": [
+        {
+          "protocol": "anthropic_messages",
           "required_scenarios": [
             "text",
             "text_stream",
@@ -1217,6 +1361,38 @@
       "catalog_eligible": false
     },
     {
+      "route_id": "deepseek-v4.1-flash-1214",
+      "kind": "official_model",
+      "canonical_provider": "deepseek",
+      "canonical_model_id": "deepseek-v4.1-flash-1214",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "reasoning",
+            "image_input"
+          ]
+        },
+        {
+          "protocol": "anthropic_messages",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "doubao-1-5-pro-256k-250115",
       "kind": "official_model",
       "canonical_provider": "volcengine",
@@ -1402,6 +1578,28 @@
       "catalog_eligible": true
     },
     {
+      "route_id": "doubao-seed-2-0-mini-260428",
+      "kind": "official_model",
+      "canonical_provider": "volcengine",
+      "canonical_model_id": "doubao-seed-2-0-mini-260428",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "doubao-seed-2-0-pro-260215",
       "kind": "official_model",
       "canonical_provider": "volcengine",
@@ -1416,6 +1614,28 @@
             "tool_choice",
             "json_object",
             "json_schema"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "doubao-seed-2-1-lite-260915",
+      "kind": "official_model",
+      "canonical_provider": "volcengine",
+      "canonical_model_id": "doubao-seed-2-1-lite-260915",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
           ]
         }
       ],
@@ -1442,6 +1662,72 @@
       "catalog_eligible": true
     },
     {
+      "route_id": "doubao-seed-2-1-pro-260915",
+      "kind": "official_model",
+      "canonical_provider": "volcengine",
+      "canonical_model_id": "doubao-seed-2-1-pro-260915",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "doubao-seed-2-1-turbo-260628",
+      "kind": "official_model",
+      "canonical_provider": "volcengine",
+      "canonical_model_id": "doubao-seed-2-1-turbo-260628",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "doubao-seed-2-2-turbo-261215",
+      "kind": "official_model",
+      "canonical_provider": "volcengine",
+      "canonical_model_id": "doubao-seed-2-2-turbo-261215",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "doubao-seedance-2-0-260128",
       "kind": "official_model",
       "canonical_provider": "volcengine",
@@ -1461,6 +1747,21 @@
       "kind": "official_model",
       "canonical_provider": "volcengine",
       "canonical_model_id": "doubao-seedance-2-5-260628",
+      "protocols": [
+        {
+          "protocol": "ark_video_generation",
+          "required_scenarios": [
+            "video_output"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "doubao-seedance-2-5-flash-261115",
+      "kind": "official_model",
+      "canonical_provider": "volcengine",
+      "canonical_model_id": "doubao-seedance-2-5-flash-261115",
       "protocols": [
         {
           "protocol": "ark_video_generation",
@@ -1507,6 +1808,22 @@
       "kind": "official_model",
       "canonical_provider": "volcengine",
       "canonical_model_id": "doubao-seedream-5-0-pro-260628",
+      "protocols": [
+        {
+          "protocol": "openai_images",
+          "required_scenarios": [
+            "image_output",
+            "image_edit"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "doubao-seedream-5-5-261028",
+      "kind": "official_model",
+      "canonical_provider": "volcengine",
+      "canonical_model_id": "doubao-seedream-5-5-261028",
       "protocols": [
         {
           "protocol": "openai_images",
@@ -2373,6 +2690,147 @@
       "catalog_eligible": true
     },
     {
+      "route_id": "gemini-3.8-flash-lite-tts",
+      "kind": "official_model",
+      "canonical_provider": "google",
+      "canonical_model_id": "gemini-3.8-flash-lite-tts",
+      "protocols": [
+        {
+          "protocol": "gemini_generate_content",
+          "required_scenarios": [
+            "audio_output"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gemini-3.8-flash-tts",
+      "kind": "official_model",
+      "canonical_provider": "google",
+      "canonical_model_id": "gemini-3.8-flash-tts",
+      "protocols": [
+        {
+          "protocol": "gemini_generate_content",
+          "required_scenarios": [
+            "audio_output"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gemini-4-carbon",
+      "kind": "official_model",
+      "canonical_provider": "google",
+      "canonical_model_id": "gemini-4-carbon",
+      "protocols": [
+        {
+          "protocol": "gemini_generate_content",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        },
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input",
+            "video_input",
+            "audio_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gemini-4-hydrogen",
+      "kind": "official_model",
+      "canonical_provider": "google",
+      "canonical_model_id": "gemini-4-hydrogen",
+      "protocols": [
+        {
+          "protocol": "gemini_generate_content",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        },
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input",
+            "video_input",
+            "audio_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gemini-4-neon",
+      "kind": "official_model",
+      "canonical_provider": "google",
+      "canonical_model_id": "gemini-4-neon",
+      "protocols": [
+        {
+          "protocol": "gemini_generate_content",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        },
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input",
+            "video_input",
+            "audio_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "glm-4.5",
       "kind": "official_model",
       "canonical_provider": "zhipu",
@@ -2383,8 +2841,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2411,8 +2868,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2439,8 +2895,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2467,8 +2922,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2495,8 +2949,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2523,8 +2976,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2551,8 +3003,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2579,8 +3030,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2607,8 +3057,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2635,8 +3084,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2663,8 +3111,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2691,8 +3138,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2719,8 +3165,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2747,8 +3192,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -2765,6 +3209,67 @@
       "catalog_eligible": true
     },
     {
+      "route_id": "glm-5.3-flashx-legal",
+      "kind": "official_model",
+      "canonical_provider": "zhipu",
+      "canonical_model_id": "glm-5.3-flashx-legal",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "json_object",
+            "reasoning",
+            "image_input",
+            "video_input"
+          ]
+        },
+        {
+          "protocol": "anthropic_messages",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "glm-5.4",
+      "kind": "official_model",
+      "canonical_provider": "zhipu",
+      "canonical_model_id": "glm-5.4",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "json_object",
+            "reasoning",
+            "image_input"
+          ]
+        },
+        {
+          "protocol": "anthropic_messages",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "glm-5v-turbo",
       "kind": "official_model",
       "canonical_provider": "zhipu",
@@ -2775,8 +3280,7 @@
           "required_scenarios": [
             "text",
             "text_stream",
-            "tools",
-            "tool_choice"
+            "tools"
           ]
         },
         {
@@ -3412,6 +3916,161 @@
       "catalog_eligible": true
     },
     {
+      "route_id": "gpt-6-luna",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-6-luna",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gpt-6-sol",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-6-sol",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gpt-6.1-sol",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-6.1-sol",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gpt-6.1-terra",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-6.1-terra",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gpt-6.2-astra",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-6.2-astra",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gpt-6.2-sol",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-6.2-sol",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gpt-6.3-astra",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-6.3-astra",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input",
+            "audio_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "gpt-audio",
       "kind": "official_model",
       "canonical_provider": "openai",
@@ -3500,6 +4159,38 @@
       "catalog_eligible": true
     },
     {
+      "route_id": "gpt-image-2.6-flare",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-image-2.6-flare",
+      "protocols": [
+        {
+          "protocol": "openai_images",
+          "required_scenarios": [
+            "image_output",
+            "image_edit"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gpt-image-2.6-sunburst",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-image-2.6-sunburst",
+      "protocols": [
+        {
+          "protocol": "openai_images",
+          "required_scenarios": [
+            "image_output",
+            "image_edit"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "gpt-oss-120b",
       "kind": "official_model",
       "canonical_provider": "openai",
@@ -3561,6 +4252,48 @@
       "catalog_eligible": true
     },
     {
+      "route_id": "gpt-realtime-2.1",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-realtime-2.1",
+      "protocols": [
+        {
+          "protocol": "openai_realtime",
+          "required_scenarios": [
+            "realtime",
+            "tools",
+            "tool_choice",
+            "reasoning",
+            "image_input",
+            "audio_input",
+            "audio_output"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "gpt-realtime-2.1-mini",
+      "kind": "official_model",
+      "canonical_provider": "openai",
+      "canonical_model_id": "gpt-realtime-2.1-mini",
+      "protocols": [
+        {
+          "protocol": "openai_realtime",
+          "required_scenarios": [
+            "realtime",
+            "tools",
+            "tool_choice",
+            "reasoning",
+            "image_input",
+            "audio_input",
+            "audio_output"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
       "route_id": "grok-4.5",
       "kind": "official_model",
       "canonical_provider": "xai",
@@ -3587,6 +4320,28 @@
       "kind": "official_model",
       "canonical_provider": "xai",
       "canonical_model_id": "grok-4.6",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "grok-4.7",
+      "kind": "official_model",
+      "canonical_provider": "xai",
+      "canonical_model_id": "grok-4.7",
       "protocols": [
         {
           "protocol": "openai_chat_completions",
@@ -3791,6 +4546,76 @@
             "reasoning",
             "image_input",
             "video_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "kimi-k3.1-pro",
+      "kind": "official_model",
+      "canonical_provider": "moonshot",
+      "canonical_model_id": "kimi-k3.1-pro",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input",
+            "video_input"
+          ]
+        },
+        {
+          "protocol": "anthropic_messages",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_schema",
+            "reasoning",
+            "image_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "kimi-k3.1-pro-highspeed",
+      "kind": "official_model",
+      "canonical_provider": "moonshot",
+      "canonical_model_id": "kimi-k3.1-pro-highspeed",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input",
+            "video_input"
+          ]
+        },
+        {
+          "protocol": "anthropic_messages",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_schema",
+            "reasoning",
+            "image_input"
           ]
         }
       ],
@@ -4823,6 +5648,75 @@
       "kind": "official_model",
       "canonical_provider": "alibaba_cloud",
       "canonical_model_id": "qwen3.8-max",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input",
+            "video_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "qwen3.8-omni-flash",
+      "kind": "official_model",
+      "canonical_provider": "alibaba_cloud",
+      "canonical_model_id": "qwen3.8-omni-flash",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "image_input",
+            "video_input",
+            "audio_input",
+            "audio_output"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "qwen4-35b-a3b",
+      "kind": "official_model",
+      "canonical_provider": "alibaba_cloud",
+      "canonical_model_id": "qwen4-35b-a3b",
+      "protocols": [
+        {
+          "protocol": "openai_chat_completions",
+          "required_scenarios": [
+            "text",
+            "text_stream",
+            "tools",
+            "tool_choice",
+            "json_object",
+            "json_schema",
+            "reasoning",
+            "image_input",
+            "video_input"
+          ]
+        }
+      ],
+      "catalog_eligible": true
+    },
+    {
+      "route_id": "qwen4-max",
+      "kind": "official_model",
+      "canonical_provider": "alibaba_cloud",
+      "canonical_model_id": "qwen4-max",
       "protocols": [
         {
           "protocol": "openai_chat_completions",

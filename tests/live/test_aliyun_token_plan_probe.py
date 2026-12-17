@@ -25,8 +25,8 @@ def _catalog_model_ids() -> set[str]:
 def test_probe_inventory_matches_builtin_token_plan_catalog() -> None:
     inventory = probe_inventory()
 
-    assert len(inventory) == 18
-    assert len({probe.model_id for probe in inventory}) == 18
+    assert len(inventory) == 26
+    assert len({probe.model_id for probe in inventory}) == 26
     assert {probe.model_id for probe in inventory} == _catalog_model_ids()
 
 

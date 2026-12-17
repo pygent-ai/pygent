@@ -30,9 +30,9 @@ def test_frozen_route_id_snapshot_is_exact() -> None:
 
     assert text.endswith("\n")
     assert ids == sorted(ids)
-    assert len(ids) == len(set(ids)) == 213
+    assert len(ids) == len(set(ids)) == 252
     assert sha256(payload).hexdigest() == (
-        "a043b70ad3e56ae84bbd70eb248ba134d0f8711e69bcd49b27f7bdb462e79859"
+        "f9fdef7e0cdac54758e40bc8061e1eb59cf906a10f95112031be7a2531ce0b0c"
     )
 
 
@@ -240,7 +240,7 @@ def test_source_index_is_strict_https_and_unique() -> None:
 
 def test_builtin_source_index_is_populated() -> None:
     index = load_sources()
-    assert len(index.sources) == 219
+    assert len(index.sources) == 306
 
 
 def test_builtin_manifest_classifies_the_exact_frozen_inventory() -> None:
@@ -248,7 +248,7 @@ def test_builtin_manifest_classifies_the_exact_frozen_inventory() -> None:
     frozen_ids = tuple(_ROUTE_IDS.read_text(encoding="utf-8").splitlines())
 
     assert tuple(route.route_id for route in manifest.routes) == frozen_ids
-    assert len(manifest.routes) == 213
+    assert len(manifest.routes) == 252
     assert all(route.protocols for route in manifest.routes)
     assert all(
         requirements.required_scenarios
@@ -265,16 +265,16 @@ def test_builtin_manifest_preserves_advertised_protocol_counts() -> None:
         for route in manifest.routes
         for requirements in route.protocols
     ]
-    assert protocol_names.count("openai_chat_completions") == 195
+    assert protocol_names.count("openai_chat_completions") == 222
     assert protocol_names.count("openai_audio_speech") == 1
     assert protocol_names.count("openai_embeddings") == 3
-    assert protocol_names.count("openai_images") == 5
-    assert protocol_names.count("openai_realtime") == 2
-    assert protocol_names.count("anthropic_messages") == 47
-    assert protocol_names.count("gemini_generate_content") == 28
+    assert protocol_names.count("openai_images") == 8
+    assert protocol_names.count("openai_realtime") == 4
+    assert protocol_names.count("anthropic_messages") == 56
+    assert protocol_names.count("gemini_generate_content") == 33
     assert protocol_names.count("serpapi_search") == 7
     assert protocol_names.count("dashscope_multimodal_generation") == 2
-    assert protocol_names.count("ark_video_generation") == 3
+    assert protocol_names.count("ark_video_generation") == 4
 
 
 def test_qwen_image_routes_use_the_official_dashscope_protocol() -> None:
