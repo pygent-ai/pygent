@@ -4547,7 +4547,7 @@
         },
         "limits": {
           "context_tokens": 1000000,
-          "max_output_tokens": null
+          "max_output_tokens": 384000
         }
       }
     },
@@ -10370,6 +10370,2703 @@
         "limits": {
           "context_tokens": 1000000,
           "max_output_tokens": 1048576
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.3-astra",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.3-astra",
+      "protocol": "openai_responses",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.2-sol",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.2-sol",
+      "protocol": "openai_responses",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.2-astra",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.2-astra",
+      "protocol": "openai_responses",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.1-terra",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.1-terra",
+      "protocol": "openai_responses",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.1-sol",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.1-sol",
+      "protocol": "openai_responses",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6-luna",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6-luna",
+      "protocol": "openai_responses",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6-sol",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6-sol",
+      "protocol": "openai_responses",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1050000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-image-2.6-flare",
+      "protocol": "openai_images",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "image"
+          ]
+        },
+        "streaming": {
+          "output": []
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-image-2.6-sunburst",
+      "protocol": "openai_images",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "image"
+          ]
+        },
+        "streaming": {
+          "output": []
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-realtime-2.1",
+      "protocol": "openai_realtime",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio"
+          ],
+          "output": [
+            "text",
+            "audio"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text",
+            "audio"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 128000,
+          "max_output_tokens": 32000
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-realtime-2.1-mini",
+      "protocol": "openai_realtime",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio"
+          ],
+          "output": [
+            "text",
+            "audio"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text",
+            "audio"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 128000,
+          "max_output_tokens": 32000
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "model_id": "claude-fable-5-2",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true,
+          "disable_supported": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "model_id": "claude-opus-5-5",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true,
+          "disable_supported": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "model_id": "claude-sonnet-5-5",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true,
+          "disable_supported": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "model_id": "claude-haiku-5-5",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true,
+          "disable_supported": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-carbon",
+      "protocol": "gemini_generate_content",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 65536
+        }
+      }
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-neon",
+      "protocol": "gemini_generate_content",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 65536
+        }
+      }
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-hydrogen",
+      "protocol": "gemini_generate_content",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 65536
+        }
+      }
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-3.8-flash-tts",
+      "protocol": "gemini_generate_content",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "audio"
+          ]
+        },
+        "streaming": {
+          "output": []
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-3.8-flash-lite-tts",
+      "protocol": "gemini_generate_content",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "audio"
+          ]
+        },
+        "streaming": {
+          "output": []
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "xai",
+      "model_id": "grok-4.7",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 500000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3.1-pro",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 1048576
+        }
+      }
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3.1-pro",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 1048576
+        }
+      }
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3.1-pro-highspeed",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 1048576
+        }
+      }
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3.1-pro-highspeed",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 1048576
+        }
+      }
+    },
+    {
+      "provider": "minimax",
+      "model_id": "MiniMax-M4",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "minimax",
+      "model_id": "MiniMax-M4-Highspeed",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "minimax",
+      "model_id": "MiniMax-M3.1-Flash",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5.4",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "auto"
+          ],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5.4",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5.3-flashx-legal",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "auto"
+          ],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5.3-flashx-legal",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 128000
+        }
+      }
+    },
+    {
+      "provider": "alibaba_cloud",
+      "model_id": "qwen4-max",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "alibaba_cloud",
+      "model_id": "qwen4-35b-a3b",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "alibaba_cloud",
+      "model_id": "qwen3.8-omni-flash",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio",
+            "video"
+          ],
+          "output": [
+            "text",
+            "audio"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text",
+            "audio"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seed-2-2-turbo-261215",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seed-2-1-pro-260915",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seed-2-1-lite-260915",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seed-2-1-turbo-260628",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seed-2-0-mini-260428",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seedance-2-5-flash-261115",
+      "protocol": "ark_video_generation",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "video"
+          ]
+        },
+        "streaming": {
+          "output": []
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seedream-5-5-261028",
+      "protocol": "openai_images",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "image"
+          ]
+        },
+        "streaming": {
+          "output": []
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-v4.1-flash-1214",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 384000
+        }
+      }
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-v4.1-flash-1214",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true,
+          "disable_supported": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": 384000
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen4-max",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen4-max",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash-1214",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash-1214",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash-1017",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash-1017",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "glm-5.4",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "glm-5.4",
+      "protocol": "anthropic_messages",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": true,
+          "choice": [
+            "none",
+            "auto",
+            "required",
+            "named"
+          ],
+          "parallel": true
+        },
+        "structured_output": {
+          "json_object": true,
+          "json_schema": true
+        },
+        "reasoning": {
+          "supported": true,
+          "controllable": true
+        },
+        "limits": {
+          "context_tokens": 1000000,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "wan3.0-video",
+      "protocol": "dashscope_video_generation",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "video"
+          ]
+        },
+        "streaming": {
+          "output": []
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "happywan",
+      "protocol": "dashscope_video_generation",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "video"
+          ]
+        },
+        "streaming": {
+          "output": []
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
+        }
+      }
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "decision-model",
+      "protocol": "openai_chat_completions",
+      "capabilities": {
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "streaming": {
+          "output": [
+            "text"
+          ]
+        },
+        "tools": {
+          "call": false,
+          "choice": [],
+          "parallel": false
+        },
+        "structured_output": {
+          "json_object": false,
+          "json_schema": false
+        },
+        "reasoning": {
+          "supported": false,
+          "controllable": false
+        },
+        "limits": {
+          "context_tokens": null,
+          "max_output_tokens": null
         }
       }
     }

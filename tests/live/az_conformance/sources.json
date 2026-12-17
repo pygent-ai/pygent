@@ -101,6 +101,13 @@
     },
     {
       "provider": "alibaba_cloud",
+      "model_id": "qwen3-235b-a22b",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/en/model-studio/models",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "alibaba_cloud",
       "model_id": "qwen3-235b-a22b-instruct-2507",
       "protocol": "openai_chat_completions",
       "url": "https://help.aliyun.com/en/model-studio/models",
@@ -115,7 +122,7 @@
     },
     {
       "provider": "alibaba_cloud",
-      "model_id": "qwen3-235b-a22b",
+      "model_id": "qwen3-30b-a3b",
       "protocol": "openai_chat_completions",
       "url": "https://help.aliyun.com/en/model-studio/models",
       "checked_at": "2026-09-11"
@@ -123,13 +130,6 @@
     {
       "provider": "alibaba_cloud",
       "model_id": "qwen3-30b-a3b-instruct-2507",
-      "protocol": "openai_chat_completions",
-      "url": "https://help.aliyun.com/en/model-studio/models",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "alibaba_cloud",
-      "model_id": "qwen3-30b-a3b",
       "protocol": "openai_chat_completions",
       "url": "https://help.aliyun.com/en/model-studio/models",
       "checked_at": "2026-09-11"
@@ -353,12 +353,313 @@
     },
     {
       "provider": "alibaba_cloud",
+      "model_id": "qwen3.8-omni-flash",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/en/model-studio/models",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "alibaba_cloud",
+      "model_id": "qwen4-35b-a3b",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/en/model-studio/models",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "alibaba_cloud",
+      "model_id": "qwen4-max",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/en/model-studio/models",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "alibaba_cloud",
       "model_id": "qwq-plus",
       "protocol": "openai_chat_completions",
       "url": "https://help.aliyun.com/en/model-studio/models",
       "checked_at": "2026-09-11"
     },
     {
+      "provider": "aliyun_token_plan",
+      "model_id": "decision-model",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4-flash-0731",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4-flash-0731",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4-pro",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4-pro",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4-pro-0813",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4-pro-0813",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash-1017",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash-1017",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash-1214",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "deepseek-v4.1-flash-1214",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "glm-5.2",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "glm-5.2",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "glm-5.4",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "glm-5.4",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "happyhorse-1.1-i2v",
+      "protocol": "dashscope_video_generation",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "happyhorse-1.1-r2v",
+      "protocol": "dashscope_video_generation",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "happyhorse-1.1-t2v",
+      "protocol": "dashscope_video_generation",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "happywan",
+      "protocol": "dashscope_video_generation",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen-audio-3.0-asr-flash",
+      "protocol": "dashscope_speech_recognition",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen-audio-3.0-realtime-plus",
+      "protocol": "dashscope_realtime",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen-audio-3.0-tts-plus",
+      "protocol": "dashscope_speech_synthesis",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen-image-3.0-pro",
+      "protocol": "dashscope_multimodal_generation",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.6-flash",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.6-flash",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.7-max",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.7-max",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.7-plus",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.7-plus",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.8-flash",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.8-flash",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.8-max",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen3.8-max",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen4-max",
+      "protocol": "anthropic_messages",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "qwen4-max",
+      "protocol": "openai_chat_completions",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "wan2.7-image",
+      "protocol": "dashscope_multimodal_generation",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "wan2.7-image-pro",
+      "protocol": "dashscope_multimodal_generation",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "aliyun_token_plan",
+      "model_id": "wan3.0-video",
+      "protocol": "dashscope_video_generation",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
       "provider": "anthropic",
       "model_id": "claude-fable-5",
       "protocol": "anthropic_messages",
@@ -374,6 +675,13 @@
     },
     {
       "provider": "anthropic",
+      "model_id": "claude-fable-5-2",
+      "protocol": "anthropic_messages",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/models/overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "anthropic",
       "model_id": "claude-haiku-4-5-20251001",
       "protocol": "anthropic_messages",
       "url": "https://docs.anthropic.com/en/docs/about-claude/model-deprecations",
@@ -385,6 +693,13 @@
       "protocol": "openai_chat_completions",
       "url": "https://docs.anthropic.com/en/docs/about-claude/model-deprecations",
       "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "anthropic",
+      "model_id": "claude-haiku-5-5",
+      "protocol": "anthropic_messages",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/models/overview",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "anthropic",
@@ -444,6 +759,13 @@
     },
     {
       "provider": "anthropic",
+      "model_id": "claude-opus-5-5",
+      "protocol": "anthropic_messages",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/models/overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "anthropic",
       "model_id": "claude-sonnet-4-6",
       "protocol": "anthropic_messages",
       "url": "https://docs.anthropic.com/en/docs/about-claude/model-deprecations",
@@ -469,10 +791,38 @@
       "protocol": "openai_chat_completions",
       "url": "https://docs.anthropic.com/en/docs/about-claude/model-deprecations",
       "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "anthropic",
+      "model_id": "claude-sonnet-5-5",
+      "protocol": "anthropic_messages",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/models/overview",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "deepseek",
       "model_id": "deepseek-chat",
+      "protocol": "openai_chat_completions",
+      "url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-flash",
+      "protocol": "anthropic_messages",
+      "url": "https://api-docs.deepseek.com/guides/anthropic_api",
+      "checked_at": "2026-09-21"
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-flash",
+      "protocol": "openai_chat_completions",
+      "url": "https://api-docs.deepseek.com/guides/vision",
+      "checked_at": "2026-09-21"
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-r1",
       "protocol": "openai_chat_completions",
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
       "checked_at": "2026-09-11"
@@ -486,35 +836,7 @@
     },
     {
       "provider": "deepseek",
-      "model_id": "deepseek-r1",
-      "protocol": "openai_chat_completions",
-      "url": "https://api-docs.deepseek.com/quick_start/pricing",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "deepseek",
       "model_id": "deepseek-reasoner",
-      "protocol": "openai_chat_completions",
-      "url": "https://api-docs.deepseek.com/quick_start/pricing",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "deepseek",
-      "model_id": "deepseek-v3.1-terminus",
-      "protocol": "openai_chat_completions",
-      "url": "https://api-docs.deepseek.com/quick_start/pricing",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "deepseek",
-      "model_id": "deepseek-v3.2-251201",
-      "protocol": "openai_chat_completions",
-      "url": "https://api-docs.deepseek.com/quick_start/pricing",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "deepseek",
-      "model_id": "deepseek-v3.2",
       "protocol": "openai_chat_completions",
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
       "checked_at": "2026-09-11"
@@ -528,14 +850,21 @@
     },
     {
       "provider": "deepseek",
-      "model_id": "deepseek-v4-flash-0731",
-      "protocol": "anthropic_messages",
+      "model_id": "deepseek-v3.1-terminus",
+      "protocol": "openai_chat_completions",
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
       "checked_at": "2026-09-11"
     },
     {
       "provider": "deepseek",
-      "model_id": "deepseek-v4-flash-0731",
+      "model_id": "deepseek-v3.2",
+      "protocol": "openai_chat_completions",
+      "url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-v3.2-251201",
       "protocol": "openai_chat_completions",
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
       "checked_at": "2026-09-11"
@@ -550,6 +879,34 @@
     {
       "provider": "deepseek",
       "model_id": "deepseek-v4-flash",
+      "protocol": "openai_chat_completions",
+      "url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-v4-flash-0731",
+      "protocol": "anthropic_messages",
+      "url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-v4-flash-0731",
+      "protocol": "openai_chat_completions",
+      "url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-v4-pro",
+      "protocol": "anthropic_messages",
+      "url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "deepseek",
+      "model_id": "deepseek-v4-pro",
       "protocol": "openai_chat_completions",
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
       "checked_at": "2026-09-11"
@@ -563,16 +920,30 @@
     },
     {
       "provider": "deepseek",
-      "model_id": "deepseek-v4-pro",
+      "model_id": "deepseek-v4.1-flash-1214",
       "protocol": "anthropic_messages",
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
-      "checked_at": "2026-09-11"
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "deepseek",
-      "model_id": "deepseek-v4-pro",
+      "model_id": "deepseek-v4.1-flash-1214",
       "protocol": "openai_chat_completions",
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-2.5-flash",
+      "protocol": "gemini_generate_content",
+      "url": "https://ai.google.dev/gemini-api/docs/models",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-2.5-flash",
+      "protocol": "openai_chat_completions",
+      "url": "https://ai.google.dev/gemini-api/docs/models",
       "checked_at": "2026-09-11"
     },
     {
@@ -599,20 +970,6 @@
     {
       "provider": "google",
       "model_id": "gemini-2.5-flash-preview-tts",
-      "protocol": "openai_chat_completions",
-      "url": "https://ai.google.dev/gemini-api/docs/models",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "google",
-      "model_id": "gemini-2.5-flash",
-      "protocol": "gemini_generate_content",
-      "url": "https://ai.google.dev/gemini-api/docs/models",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "google",
-      "model_id": "gemini-2.5-flash",
       "protocol": "openai_chat_completions",
       "url": "https://ai.google.dev/gemini-api/docs/models",
       "checked_at": "2026-09-11"
@@ -717,28 +1074,28 @@
     },
     {
       "provider": "google",
-      "model_id": "gemini-3.5-flash-lite",
+      "model_id": "gemini-3.5-flash",
       "protocol": "gemini_generate_content",
       "url": "https://ai.google.dev/gemini-api/docs/models",
       "checked_at": "2026-09-11"
     },
     {
       "provider": "google",
-      "model_id": "gemini-3.5-flash-lite",
+      "model_id": "gemini-3.5-flash",
       "protocol": "openai_chat_completions",
       "url": "https://ai.google.dev/gemini-api/docs/models",
       "checked_at": "2026-09-11"
     },
     {
       "provider": "google",
-      "model_id": "gemini-3.5-flash",
+      "model_id": "gemini-3.5-flash-lite",
       "protocol": "gemini_generate_content",
       "url": "https://ai.google.dev/gemini-api/docs/models",
       "checked_at": "2026-09-11"
     },
     {
       "provider": "google",
-      "model_id": "gemini-3.5-flash",
+      "model_id": "gemini-3.5-flash-lite",
       "protocol": "openai_chat_completions",
       "url": "https://ai.google.dev/gemini-api/docs/models",
       "checked_at": "2026-09-11"
@@ -784,6 +1141,62 @@
       "protocol": "openai_chat_completions",
       "url": "https://ai.google.dev/gemini-api/docs/models",
       "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-3.8-flash-lite-tts",
+      "protocol": "gemini_generate_content",
+      "url": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-lite-tts",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-3.8-flash-tts",
+      "protocol": "gemini_generate_content",
+      "url": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-carbon",
+      "protocol": "gemini_generate_content",
+      "url": "https://ai.google.dev/gemini-api/docs/models/gemini-4-carbon",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-carbon",
+      "protocol": "openai_chat_completions",
+      "url": "https://ai.google.dev/gemini-api/docs/models/gemini-4-carbon",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-hydrogen",
+      "protocol": "gemini_generate_content",
+      "url": "https://ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-hydrogen",
+      "protocol": "openai_chat_completions",
+      "url": "https://ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-neon",
+      "protocol": "gemini_generate_content",
+      "url": "https://ai.google.dev/gemini-api/docs/models/gemini-4-neon",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "google",
+      "model_id": "gemini-4-neon",
+      "protocol": "openai_chat_completions",
+      "url": "https://ai.google.dev/gemini-api/docs/models/gemini-4-neon",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "kuaishou",
@@ -808,20 +1221,6 @@
     },
     {
       "provider": "minimax",
-      "model_id": "MiniMax-M2.5-highspeed",
-      "protocol": "anthropic_messages",
-      "url": "https://platform.minimax.io/docs/api-reference/text-anthropic-api",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "minimax",
-      "model_id": "MiniMax-M2.5-highspeed",
-      "protocol": "openai_chat_completions",
-      "url": "https://platform.minimax.io/docs/api-reference/text-openai-api",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "minimax",
       "model_id": "MiniMax-M2.5",
       "protocol": "anthropic_messages",
       "url": "https://platform.minimax.io/docs/api-reference/text-anthropic-api",
@@ -836,14 +1235,14 @@
     },
     {
       "provider": "minimax",
-      "model_id": "MiniMax-M2.7-highspeed",
+      "model_id": "MiniMax-M2.5-highspeed",
       "protocol": "anthropic_messages",
       "url": "https://platform.minimax.io/docs/api-reference/text-anthropic-api",
       "checked_at": "2026-09-11"
     },
     {
       "provider": "minimax",
-      "model_id": "MiniMax-M2.7-highspeed",
+      "model_id": "MiniMax-M2.5-highspeed",
       "protocol": "openai_chat_completions",
       "url": "https://platform.minimax.io/docs/api-reference/text-openai-api",
       "checked_at": "2026-09-11"
@@ -858,6 +1257,20 @@
     {
       "provider": "minimax",
       "model_id": "MiniMax-M2.7",
+      "protocol": "openai_chat_completions",
+      "url": "https://platform.minimax.io/docs/api-reference/text-openai-api",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "minimax",
+      "model_id": "MiniMax-M2.7-highspeed",
+      "protocol": "anthropic_messages",
+      "url": "https://platform.minimax.io/docs/api-reference/text-anthropic-api",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "minimax",
+      "model_id": "MiniMax-M2.7-highspeed",
       "protocol": "openai_chat_completions",
       "url": "https://platform.minimax.io/docs/api-reference/text-openai-api",
       "checked_at": "2026-09-11"
@@ -868,6 +1281,27 @@
       "protocol": "openai_chat_completions",
       "url": "https://platform.minimax.io/docs/api-reference/text-openai-api",
       "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "minimax",
+      "model_id": "MiniMax-M3.1-Flash",
+      "protocol": "openai_chat_completions",
+      "url": "https://platform.minimax.io/docs/guides/models-intro",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "minimax",
+      "model_id": "MiniMax-M4",
+      "protocol": "openai_chat_completions",
+      "url": "https://platform.minimax.io/docs/guides/models-intro",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "minimax",
+      "model_id": "MiniMax-M4-Highspeed",
+      "protocol": "openai_chat_completions",
+      "url": "https://platform.minimax.io/docs/guides/models-intro",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "moonshot",
@@ -935,15 +1369,57 @@
     {
       "provider": "moonshot",
       "model_id": "kimi-k3",
+      "protocol": "anthropic_messages",
+      "url": "https://platform.kimi.com/docs/api/messages",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3",
       "protocol": "openai_chat_completions",
       "url": "https://platform.kimi.com/docs/guide/kimi-k3-quickstart",
       "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3.1-pro",
+      "protocol": "anthropic_messages",
+      "url": "https://platform.kimi.com/docs/models",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3.1-pro",
+      "protocol": "openai_chat_completions",
+      "url": "https://platform.kimi.com/docs/models",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3.1-pro-highspeed",
+      "protocol": "anthropic_messages",
+      "url": "https://platform.kimi.com/docs/models",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "moonshot",
+      "model_id": "kimi-k3.1-pro-highspeed",
+      "protocol": "openai_chat_completions",
+      "url": "https://platform.kimi.com/docs/models",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "openai",
       "model_id": "chatgpt-4o-latest",
       "protocol": "openai_chat_completions",
       "url": "https://developers.openai.com/api/docs/models/chatgpt-4o-latest",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-4.1",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-4.1",
       "checked_at": "2026-09-11"
     },
     {
@@ -962,9 +1438,9 @@
     },
     {
       "provider": "openai",
-      "model_id": "gpt-4.1",
+      "model_id": "gpt-4o",
       "protocol": "openai_chat_completions",
-      "url": "https://developers.openai.com/api/docs/models/gpt-4.1",
+      "url": "https://developers.openai.com/api/docs/models/gpt-4o",
       "checked_at": "2026-09-11"
     },
     {
@@ -990,6 +1466,13 @@
     },
     {
       "provider": "openai",
+      "model_id": "gpt-4o-mini",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-4o-mini",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "openai",
       "model_id": "gpt-4o-mini-2024-07-18",
       "protocol": "openai_chat_completions",
       "url": "https://developers.openai.com/api/docs/models/gpt-4o-mini",
@@ -1004,16 +1487,9 @@
     },
     {
       "provider": "openai",
-      "model_id": "gpt-4o-mini",
+      "model_id": "gpt-5",
       "protocol": "openai_chat_completions",
-      "url": "https://developers.openai.com/api/docs/models/gpt-4o-mini",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "openai",
-      "model_id": "gpt-4o",
-      "protocol": "openai_chat_completions",
-      "url": "https://developers.openai.com/api/docs/models/gpt-4o",
+      "url": "https://developers.openai.com/api/docs/models/gpt-5",
       "checked_at": "2026-09-11"
     },
     {
@@ -1053,6 +1529,13 @@
     },
     {
       "provider": "openai",
+      "model_id": "gpt-5.4",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-5.4",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "openai",
       "model_id": "gpt-5.4-mini",
       "protocol": "openai_chat_completions",
       "url": "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
@@ -1063,13 +1546,6 @@
       "model_id": "gpt-5.4-nano",
       "protocol": "openai_chat_completions",
       "url": "https://developers.openai.com/api/docs/models/gpt-5.4-nano",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "openai",
-      "model_id": "gpt-5.4",
-      "protocol": "openai_chat_completions",
-      "url": "https://developers.openai.com/api/docs/models/gpt-5.4",
       "checked_at": "2026-09-11"
     },
     {
@@ -1102,16 +1578,65 @@
     },
     {
       "provider": "openai",
-      "model_id": "gpt-5",
+      "model_id": "gpt-6-astra",
       "protocol": "openai_chat_completions",
-      "url": "https://developers.openai.com/api/docs/models/gpt-5",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
       "checked_at": "2026-09-11"
     },
     {
       "provider": "openai",
-      "model_id": "gpt-6-astra",
+      "model_id": "gpt-6-luna",
       "protocol": "openai_chat_completions",
-      "url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6-sol",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6-sol",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.1-sol",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.1-terra",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.2-astra",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.2-sol",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-6.3-astra",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-audio",
+      "protocol": "openai_chat_completions",
+      "url": "https://developers.openai.com/api/docs/models/gpt-audio",
       "checked_at": "2026-09-11"
     },
     {
@@ -1123,9 +1648,9 @@
     },
     {
       "provider": "openai",
-      "model_id": "gpt-audio",
-      "protocol": "openai_chat_completions",
-      "url": "https://developers.openai.com/api/docs/models/gpt-audio",
+      "model_id": "gpt-image-2",
+      "protocol": "openai_images",
+      "url": "https://developers.openai.com/api/docs/models/gpt-image-2",
       "checked_at": "2026-09-11"
     },
     {
@@ -1137,16 +1662,30 @@
     },
     {
       "provider": "openai",
-      "model_id": "gpt-image-2",
+      "model_id": "gpt-image-2.6-flare",
       "protocol": "openai_images",
-      "url": "https://developers.openai.com/api/docs/models/gpt-image-2",
-      "checked_at": "2026-09-11"
+      "url": "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-image-2.6-sunburst",
+      "protocol": "openai_images",
+      "url": "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "openai",
       "model_id": "gpt-oss-120b",
       "protocol": "openai_chat_completions",
       "url": "https://developers.openai.com/api/docs/models/gpt-oss-120b",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-realtime",
+      "protocol": "openai_realtime",
+      "url": "https://developers.openai.com/api/docs/models/gpt-realtime",
       "checked_at": "2026-09-11"
     },
     {
@@ -1158,10 +1697,17 @@
     },
     {
       "provider": "openai",
-      "model_id": "gpt-realtime",
+      "model_id": "gpt-realtime-2.1",
       "protocol": "openai_realtime",
-      "url": "https://developers.openai.com/api/docs/models/gpt-realtime",
-      "checked_at": "2026-09-11"
+      "url": "https://developers.openai.com/api/docs/models/gpt-realtime-2.1",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "openai",
+      "model_id": "gpt-realtime-2.1-mini",
+      "protocol": "openai_realtime",
+      "url": "https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "openai",
@@ -1270,6 +1816,13 @@
     },
     {
       "provider": "volcengine",
+      "model_id": "doubao-seed-2-0-mini-260428",
+      "protocol": "openai_chat_completions",
+      "url": "https://www.volcengine.com/docs/82379/1330310",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "volcengine",
       "model_id": "doubao-seed-2-0-pro-260215",
       "protocol": "openai_chat_completions",
       "url": "https://www.volcengine.com/docs/82379/1330310",
@@ -1277,10 +1830,38 @@
     },
     {
       "provider": "volcengine",
+      "model_id": "doubao-seed-2-1-lite-260915",
+      "protocol": "openai_chat_completions",
+      "url": "https://www.volcengine.com/docs/82379/1330310",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "volcengine",
       "model_id": "doubao-seed-2-1-pro-260628",
       "protocol": "openai_chat_completions",
       "url": "https://www.volcengine.com/docs/82379/1330310",
       "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seed-2-1-pro-260915",
+      "protocol": "openai_chat_completions",
+      "url": "https://www.volcengine.com/docs/82379/1330310",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seed-2-1-turbo-260628",
+      "protocol": "openai_chat_completions",
+      "url": "https://www.volcengine.com/docs/82379/1330310",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seed-2-2-turbo-261215",
+      "protocol": "openai_chat_completions",
+      "url": "https://www.volcengine.com/docs/82379/1330310",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "volcengine",
@@ -1298,6 +1879,13 @@
     },
     {
       "provider": "volcengine",
+      "model_id": "doubao-seedance-2-5-flash-261115",
+      "protocol": "ark_video_generation",
+      "url": "https://www.volcengine.com/docs/82379/1330310",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "volcengine",
       "model_id": "doubao-seedream-5-0-260128",
       "protocol": "openai_images",
       "url": "https://www.volcengine.com/docs/82379/1330310",
@@ -1309,6 +1897,13 @@
       "protocol": "openai_images",
       "url": "https://www.volcengine.com/docs/82379/1330310",
       "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "volcengine",
+      "model_id": "doubao-seedream-5-5-261028",
+      "protocol": "openai_images",
+      "url": "https://www.volcengine.com/docs/82379/1330310",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "xai",
@@ -1323,6 +1918,13 @@
       "protocol": "openai_chat_completions",
       "url": "https://docs.x.ai/developers/models",
       "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "xai",
+      "model_id": "grok-4.7",
+      "protocol": "openai_chat_completions",
+      "url": "https://docs.x.ai/developers/models",
+      "checked_at": "2026-12-16"
     },
     {
       "provider": "xai",
@@ -1361,6 +1963,20 @@
     },
     {
       "provider": "zhipu",
+      "model_id": "glm-4.7",
+      "protocol": "anthropic_messages",
+      "url": "https://docs.bigmodel.cn/cn/coding-plan/quick-start",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-4.7",
+      "protocol": "openai_chat_completions",
+      "url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "zhipu",
       "model_id": "glm-4.7-flash",
       "protocol": "anthropic_messages",
       "url": "https://docs.bigmodel.cn/cn/coding-plan/quick-start",
@@ -1389,14 +2005,14 @@
     },
     {
       "provider": "zhipu",
-      "model_id": "glm-4.7",
+      "model_id": "glm-5",
       "protocol": "anthropic_messages",
       "url": "https://docs.bigmodel.cn/cn/coding-plan/quick-start",
       "checked_at": "2026-09-11"
     },
     {
       "provider": "zhipu",
-      "model_id": "glm-4.7",
+      "model_id": "glm-5",
       "protocol": "openai_chat_completions",
       "url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5",
       "checked_at": "2026-09-11"
@@ -1445,20 +2061,6 @@
     },
     {
       "provider": "zhipu",
-      "model_id": "glm-5.3-flash",
-      "protocol": "anthropic_messages",
-      "url": "https://docs.bigmodel.cn/cn/coding-plan/quick-start",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "zhipu",
-      "model_id": "glm-5.3-flash",
-      "protocol": "openai_chat_completions",
-      "url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "zhipu",
       "model_id": "glm-5.3",
       "protocol": "anthropic_messages",
       "url": "https://docs.bigmodel.cn/cn/coding-plan/quick-start",
@@ -1473,52 +2075,17 @@
     },
     {
       "provider": "zhipu",
-      "model_id": "glm-5",
+      "model_id": "glm-5.3-flash",
       "protocol": "anthropic_messages",
       "url": "https://docs.bigmodel.cn/cn/coding-plan/quick-start",
       "checked_at": "2026-09-11"
     },
     {
       "provider": "zhipu",
-      "model_id": "glm-5",
+      "model_id": "glm-5.3-flash",
       "protocol": "openai_chat_completions",
       "url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5",
       "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "zhipu",
-      "model_id": "glm-5v-turbo",
-      "protocol": "anthropic_messages",
-      "url": "https://docs.bigmodel.cn/cn/coding-plan/quick-start",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "zhipu",
-      "model_id": "glm-5v-turbo",
-      "protocol": "openai_chat_completions",
-      "url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "moonshot",
-      "model_id": "kimi-k3",
-      "protocol": "anthropic_messages",
-      "url": "https://platform.kimi.com/docs/api/messages",
-      "checked_at": "2026-09-11"
-    },
-    {
-      "provider": "deepseek",
-      "model_id": "deepseek-flash",
-      "protocol": "openai_chat_completions",
-      "url": "https://api-docs.deepseek.com/guides/vision",
-      "checked_at": "2026-09-21"
-    },
-    {
-      "provider": "deepseek",
-      "model_id": "deepseek-flash",
-      "protocol": "anthropic_messages",
-      "url": "https://api-docs.deepseek.com/guides/anthropic_api",
-      "checked_at": "2026-09-21"
     },
     {
       "provider": "zhipu",
@@ -1533,6 +2100,48 @@
       "protocol": "openai_chat_completions",
       "url": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash",
       "checked_at": "2026-09-21"
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5.3-flashx-legal",
+      "protocol": "anthropic_messages",
+      "url": "https://docs.bigmodel.cn/cn/guide/start/model-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5.3-flashx-legal",
+      "protocol": "openai_chat_completions",
+      "url": "https://docs.bigmodel.cn/cn/guide/start/model-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5.4",
+      "protocol": "anthropic_messages",
+      "url": "https://docs.bigmodel.cn/cn/guide/start/model-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5.4",
+      "protocol": "openai_chat_completions",
+      "url": "https://docs.bigmodel.cn/cn/guide/start/model-overview",
+      "checked_at": "2026-12-16"
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5v-turbo",
+      "protocol": "anthropic_messages",
+      "url": "https://docs.bigmodel.cn/cn/coding-plan/quick-start",
+      "checked_at": "2026-09-11"
+    },
+    {
+      "provider": "zhipu",
+      "model_id": "glm-5v-turbo",
+      "protocol": "openai_chat_completions",
+      "url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5",
+      "checked_at": "2026-09-11"
     }
   ]
 }

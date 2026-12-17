@@ -10,14 +10,19 @@ from pygent.llm import (
 from tests.live.az_conformance.schemas import RouteKind, load_manifest
 
 ALIYUN_TEXT_MODELS = {
+    "qwen4-max",
     "qwen3.8-max",
     "qwen3.8-flash",
     "qwen3.7-max",
     "qwen3.7-plus",
     "qwen3.6-flash",
+    "deepseek-v4.1-flash-1214",
+    "deepseek-v4.1-flash-1017",
+    "deepseek-v4.1-flash",
     "deepseek-v4-pro",
     "deepseek-v4-pro-0813",
     "deepseek-v4-flash-0731",
+    "glm-5.4",
     "glm-5.2",
 }
 
@@ -25,9 +30,12 @@ ALIYUN_SPECIALIZED_MODELS = {
     "qwen-image-3.0-pro",
     "wan2.7-image",
     "wan2.7-image-pro",
+    "wan3.0-video",
     "happyhorse-1.1-i2v",
     "happyhorse-1.1-t2v",
     "happyhorse-1.1-r2v",
+    "happywan",
+    "decision-model",
     "qwen-audio-3.0-tts-plus",
     "qwen-audio-3.0-realtime-plus",
     "qwen-audio-3.0-asr-flash",
@@ -416,7 +424,7 @@ def test_builtin_token_plan_provider_has_two_executable_protocol_presets() -> No
     )
 
 
-def test_builtin_token_plan_catalog_has_all_18_models_and_27_records() -> None:
+def test_builtin_token_plan_catalog_has_all_26_models_and_40_records() -> None:
     records = {
         key: value
         for key, value in ModelCapabilityCatalog.builtin().models.items()
@@ -426,7 +434,7 @@ def test_builtin_token_plan_catalog_has_all_18_models_and_27_records() -> None:
     assert {key[1] for key in records} == (
         ALIYUN_TEXT_MODELS | ALIYUN_SPECIALIZED_MODELS
     )
-    assert len(records) == 27
+    assert len(records) == 40
     for model_id in ALIYUN_TEXT_MODELS:
         assert (
             "aliyun_token_plan",
@@ -439,14 +447,19 @@ def test_builtin_token_plan_catalog_has_all_18_models_and_27_records() -> None:
 @pytest.mark.parametrize(
     "model_id,input_modalities",
     [
+        ("qwen4-max", ("text", "image")),
         ("qwen3.8-max", ("text", "image")),
         ("qwen3.8-flash", ("text", "image")),
         ("qwen3.7-max", ("text",)),
         ("qwen3.7-plus", ("text", "image")),
         ("qwen3.6-flash", ("text", "image")),
+        ("deepseek-v4.1-flash-1214", ("text", "image")),
+        ("deepseek-v4.1-flash-1017", ("text", "image")),
+        ("deepseek-v4.1-flash", ("text", "image")),
         ("deepseek-v4-pro", ("text",)),
         ("deepseek-v4-pro-0813", ("text",)),
         ("deepseek-v4-flash-0731", ("text",)),
+        ("glm-5.4", ("text", "image")),
         ("glm-5.2", ("text",)),
     ],
 )
@@ -456,7 +469,7 @@ def test_builtin_token_plan_text_capability_record_is_complete(
     input_modalities: tuple[str, ...],
     protocol: str,
 ) -> None:
-    modern_qwen = model_id.startswith(("qwen3.7", "qwen3.8"))
+    modern_qwen = model_id.startswith(("qwen3.7", "qwen3.8", "qwen4"))
     json_schema = (
         modern_qwen
         if protocol == "openai_chat_completions"
@@ -632,6 +645,12 @@ def test_builtin_token_plan_specialized_capability_record_is_complete(
             ("video",),
         ),
         (
+            "doubao-seedance-2-5-flash-261115",
+            "ark_video_generation",
+            ("text",),
+            ("video",),
+        ),
+        (
             "doubao-seedream-5-0-260128",
             "openai_images",
             ("text", "image"),
@@ -639,6 +658,12 @@ def test_builtin_token_plan_specialized_capability_record_is_complete(
         ),
         (
             "doubao-seedream-5-0-pro-260628",
+            "openai_images",
+            ("text", "image"),
+            ("image",),
+        ),
+        (
+            "doubao-seedream-5-5-261028",
             "openai_images",
             ("text", "image"),
             ("image",),
@@ -690,9 +715,12 @@ def test_builtin_model_capabilities_use_provider_model_protocol_key() -> None:
         "qwen-image-3.0-pro": "dashscope_multimodal_generation",
         "wan2.7-image": "dashscope_multimodal_generation",
         "wan2.7-image-pro": "dashscope_multimodal_generation",
+        "wan3.0-video": "dashscope_video_generation",
         "happyhorse-1.1-i2v": "dashscope_video_generation",
         "happyhorse-1.1-t2v": "dashscope_video_generation",
         "happyhorse-1.1-r2v": "dashscope_video_generation",
+        "happywan": "dashscope_video_generation",
+        "decision-model": "openai_chat_completions",
         "qwen-audio-3.0-tts-plus": "dashscope_speech_synthesis",
         "qwen-audio-3.0-realtime-plus": "dashscope_realtime",
         "qwen-audio-3.0-asr-flash": "dashscope_speech_recognition",
@@ -895,6 +923,8 @@ def test_builtin_alibaba_structured_output_follows_official_model_boundaries() -
         "qwen3.7-plus",
         "qwen3.8-flash",
         "qwen3.8-max",
+        "qwen4-35b-a3b",
+        "qwen4-max",
     }
     assert {
         model_id
@@ -934,6 +964,9 @@ def test_builtin_alibaba_structured_output_follows_official_model_boundaries() -
         "qwen3.8-27b",
         "qwen3.8-flash",
         "qwen3.8-max",
+        "qwen3.8-omni-flash",
+        "qwen4-35b-a3b",
+        "qwen4-max",
     }
 
 
@@ -970,6 +1003,9 @@ def test_builtin_alibaba_visual_inputs_follow_official_model_boundaries() -> Non
         "qwen3.8-27b",
         "qwen3.8-flash",
         "qwen3.8-max",
+        "qwen3.8-omni-flash",
+        "qwen4-35b-a3b",
+        "qwen4-max",
     }
 
     assert {
