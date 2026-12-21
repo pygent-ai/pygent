@@ -495,60 +495,93 @@ async def test_bash_cancellation_bounds_output_held_by_exited_parents_child(tmp_
     assert elapsed < 3, f"cancellation waited for output EOF for {elapsed:.3f}s"
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Windows taskkill behavior")
-@pytest.mark.parametrize("cancel", [False, True])
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows job cleanup")
 @pytest.mark.asyncio
-async def test_bash_bounds_stalled_taskkill_and_releases_transports(
-    tmp_path, monkeypatch, cancel
-):
+async def test_bash_bounds_stalled_job_confirmation(tmp_path, monkeypatch):
+    from pygent.tool.standard._windows_job import WindowsJob
+
+    entered = asyncio.Event()
+    original = WindowsJob.terminate
+
+    async def delayed_confirmation(job):
+        await original(job)
+        entered.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(WindowsJob, "terminate", delayed_confirmation)
     tools = PythonCommandTools(workspace_root=tmp_path)
-    loop = asyncio.get_running_loop()
-    spawn = loop.subprocess_exec
-    transports = []
-    terminator_started = asyncio.Event()
-
-    async def spawn_with_stalled_taskkill(factory, executable, *args, **kwargs):
-        is_terminator = executable == "taskkill"
-        if is_terminator:
-            executable = sys.executable
-            args = ("-c", "import time; time.sleep(10)")
-        transport, protocol = await spawn(factory, executable, *args, **kwargs)
-        transports.append(transport)
-        if is_terminator:
-            terminator_started.set()
-        return transport, protocol
-
-    monkeypatch.setattr(loop, "subprocess_exec", spawn_with_stalled_taskkill)
-    invocation = asyncio.create_task(
-        tools._run_process(
-            "import time; print('before', flush=True); time.sleep(10)", str(tmp_path)
-        )
-    )
-    await asyncio.sleep(0.25)
-    invocation.cancel()
-    await asyncio.wait_for(terminator_started.wait(), 3)
+    marker = tmp_path / "started"
+    invocation = asyncio.create_task(tools._run_process(
+        "import time, pathlib; pathlib.Path('started').touch(); time.sleep(10)",
+        str(tmp_path),
+    ))
+    async with asyncio.timeout(5):
+        while not marker.exists():
+            await asyncio.sleep(0.01)
     started = time.monotonic()
-    if cancel:
-        # Both cancellations arrive during cleanup; neither may abandon it.
-        invocation.cancel()
-        await asyncio.sleep(0.1)
-        invocation.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await invocation
-    else:
-        with pytest.raises(asyncio.CancelledError):
-            await invocation
+    invocation.cancel()
+    await asyncio.wait_for(entered.wait(), 3)
+    invocation.cancel()
+    await asyncio.sleep(0.1)
+    invocation.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await invocation
     assert time.monotonic() - started < 3
-    assert all(transport.is_closing() for transport in transports)
-    for _ in range(100):
-        if all(transport.get_returncode() is not None for transport in transports):
-            break
-        await asyncio.sleep(0.01)
-    assert all(transport.get_returncode() is not None for transport in transports)
     assert not any(
         task.get_name().startswith("pygent-bash-") and not task.done()
         for task in asyncio.all_tasks()
     )
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows job cleanup")
+@pytest.mark.asyncio
+async def test_bash_stop_owns_child_after_intermediate_parent_exits(tmp_path):
+    # The grandchild keeps stdout open. Walking parent PIDs cannot find it
+    # reliably after the intermediate process has already exited.
+    child = (
+        "import pathlib,time; pathlib.Path('ready').touch(); time.sleep(1); "
+        "pathlib.Path('late').touch()"
+    )
+    parent = f"import subprocess,sys; subprocess.Popen([sys.executable,'-c',{child!r}])"
+    root = (
+        f"import subprocess,sys,time,pathlib; subprocess.run([sys.executable,'-c',{parent!r}]); "
+        "pathlib.Path('parent-exited').touch(); time.sleep(10)"
+    )
+    async with PythonCommandTools(workspace_root=tmp_path) as tools:
+        handle = await tools.bash(root, is_background=True)
+        async with asyncio.timeout(5):
+            while not all((tmp_path / f).exists() for f in ('ready','parent-exited')):
+                await asyncio.sleep(0.01)
+        stopped = await tools.tool_task_stop(handle.task_id)
+        assert stopped["task"]["state"] == "cancelled"
+        assert stopped["result"]["error_code"] == "execution_stopped"
+        assert stopped["result"]["side_effect_committed"] is None
+        assert (await tools.tool_task_get(handle.task_id))["task"] == stopped["task"]
+        await asyncio.sleep(1.1)
+        assert not (tmp_path / "late").exists()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows job cleanup")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cancelled", [True, False])
+async def test_exit_with_redirected_descendant(tmp_path, cancelled):
+    from pygent.tool.standard._process import ShellProcess
+
+    child = "import pathlib,time; time.sleep(0.6); pathlib.Path('done').touch()"
+    root = (
+        f"import subprocess,sys; subprocess.Popen([sys.executable,'-c',{child!r}],"
+        "stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)"
+    )
+    shell = ShellProcess()
+    try:
+        await shell.start(sys.executable, "-c", root, cwd=tmp_path, stdin=subprocess.DEVNULL)
+        await asyncio.wait_for(asyncio.shield(shell.outcome_ready), 5)
+        assert shell.job.active_count() > 0
+    finally:
+        cleaned = await shell.aclose(True, cancelled=cancelled)
+    assert cleaned
+    await asyncio.sleep(1.2)
+    assert (tmp_path / "done").exists() is not cancelled
 
 
 @pytest.mark.asyncio
@@ -610,9 +643,8 @@ async def test_bash_owns_process_during_startup(tmp_path, monkeypatch, cancel):
     async def delayed_spawn(factory, executable, *args, **kwargs):
         transport, protocol = await spawn(factory, executable, *args, **kwargs)
         transports.append(transport)
-        if executable != "taskkill":
-            started.set()
-            await asyncio.sleep(4)
+        started.set()
+        await asyncio.sleep(4)
         return transport, protocol
 
     monkeypatch.setattr(loop, "subprocess_exec", delayed_spawn)
@@ -648,10 +680,9 @@ async def test_bash_pipe_read_error_is_not_reported_as_timeout(
 
     async def spawn_with_read_error(factory, *args, **kwargs):
         transport, protocol = await spawn(factory, *args, **kwargs)
-        if args[0] != "taskkill":
-            loop.call_later(
-                0.02, protocol.pipe_connection_lost, 1, error_type("pipe read failed")
-            )
+        loop.call_later(
+            0.02, protocol.pipe_connection_lost, 1, error_type("pipe read failed")
+        )
         return transport, protocol
 
     monkeypatch.setattr(loop, "subprocess_exec", spawn_with_read_error)

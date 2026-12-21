@@ -162,7 +162,9 @@ class ModelOutput:
         info = snapshot if isinstance(snapshot, dict) else {}
         state = task.get("state", final.get("status", "unknown"))
         uncertain = final.get("error_kind") == "cancellation_uncertain"
-        stopped = uncertain and info.get("cleanup_complete") is True
+        stopped = final.get("error_code") == "execution_stopped" or (
+            uncertain and info.get("cleanup_complete") is True
+        )
         lines = [f"status: {'stopped' if stopped else state}"]
         if task.get("task_id") and not final:
             lines.append(f"task_id: {task['task_id']}")
@@ -171,7 +173,7 @@ class ModelOutput:
         )
         if elapsed is not None:
             lines.append(f"elapsed: {_duration(elapsed)}")
-        if uncertain:
+        if uncertain or (stopped and final.get("side_effect_committed") is None):
             if not stopped:
                 lines.append(
                     "Termination unconfirmed. The task may still be running. "
@@ -182,7 +184,11 @@ class ModelOutput:
             lines.append("Cancellation was not requested.")
         elif value.get("cancel_requested") and not final:
             lines.append("Cancellation requested. Awaiting confirmation.")
-        if not uncertain and (final.get("error") or final.get("error_kind")):
+        if (
+            not uncertain
+            and not stopped
+            and (final.get("error") or final.get("error_kind"))
+        ):
             lines.append(f"error: {final.get('error') or final['error_kind']}")
             if final.get("missing_capabilities"):
                 lines.append(

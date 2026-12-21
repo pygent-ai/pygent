@@ -322,6 +322,7 @@ class DurableToolTaskManager:
                     "recovery": recovery,
                 },
             )
+        stopped = asyncio.Event()
         try:
             completed = await _execute_with_timeout(
                 self.registry, spec, call, execution=execution,
@@ -329,6 +330,7 @@ class DurableToolTaskManager:
                     task_id=stored.task_id, recovery=recovery,
                     emit=self._emit,
                     publish_output=lambda value: self._publish_output(stored.task_id, value),
+                    confirm_stopped=stopped.set,
                     admitted=True,
                 ),
             )
@@ -344,6 +346,7 @@ class DurableToolTaskManager:
                 call,
                 self._job_task(stored, spec, call),
                 started=True,
+                stopped=stopped.is_set(),
             )
         except Exception as exc:  # noqa: BLE001 - executor result boundary
             task = self._job_task(stored, spec, call, state=ToolTaskState.FAILED)
@@ -425,6 +428,7 @@ class DurableToolTaskManager:
                     "tool_id": spec.tool_id,
                 },
             )
+        stopped = asyncio.Event()
         try:
             completed = await _execute_with_timeout(
                 self.registry,
@@ -435,6 +439,7 @@ class DurableToolTaskManager:
                     task_id=task_id,
                     emit=self._emit,
                     publish_output=lambda value: self._publish_output(task_id, value),
+                    confirm_stopped=stopped.set,
                     admitted=True,
                 ),
             )
@@ -451,6 +456,7 @@ class DurableToolTaskManager:
                 call,
                 self._snapshot(task_id, spec, call, ToolTaskState.RUNNING),
                 started=True,
+                stopped=stopped.is_set(),
             )
         except Exception as exc:  # noqa: BLE001 - executor result boundary
             snapshot = self._snapshot(task_id, spec, call, ToolTaskState.FAILED)

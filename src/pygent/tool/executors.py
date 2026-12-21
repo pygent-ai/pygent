@@ -74,6 +74,8 @@ class ToolExecutionContext:
     admitted: bool = False
     # Provenance only. Detached tasks keep their independent execution identity.
     origin_execution_id: str | None = None
+    # Executor acknowledgement of termination, independent of any writes already made.
+    confirm_stopped: Callable[[], None] | None = None
 
     def __post_init__(self) -> None:
         for name in ("execution_id", "task_id", "origin_execution_id"):
@@ -685,11 +687,13 @@ def _cancelled_task_result(
     task: ToolTask,
     *,
     started: bool,
+    stopped: bool = False,
 ) -> ToolResult:
-    uncertain = started and spec.side_effect in (
+    effects_unknown = started and spec.side_effect in (
         ToolSideEffect.WRITE,
         ToolSideEffect.EXTERNAL,
     )
+    uncertain = effects_unknown and not stopped
     state = ToolTaskState.UNKNOWN if uncertain else ToolTaskState.CANCELLED
     return ToolResult(
         call_id=call.call_id,
@@ -703,7 +707,8 @@ def _cancelled_task_result(
         ),
         error_kind="cancellation_uncertain" if uncertain else "cancelled",
         retryable=False,
-        side_effect_committed=None if uncertain else False,
+        error_code="execution_stopped" if stopped else None,
+        side_effect_committed=None if effects_unknown else False,
         tool_id=spec.tool_id,
         tool_version=spec.version,
     )
@@ -877,6 +882,7 @@ class InMemoryToolTaskManager:
             async with self._lock:
                 self._outputs[snapshot.task_id] = freeze_json(value)
 
+        stopped = asyncio.Event()
         try:
             completed = await _execute_with_timeout(
                 self._registry,
@@ -887,6 +893,7 @@ class InMemoryToolTaskManager:
                     task_id=snapshot.task_id,
                     emit=self._emit,
                     publish_output=publish_output,
+                    confirm_stopped=stopped.set,
                     admitted=True,
                 ),
             )
@@ -897,7 +904,7 @@ class InMemoryToolTaskManager:
             state = ToolTaskState.SUCCEEDED
         except asyncio.CancelledError:
             result = _cancelled_task_result(
-                spec, call, snapshot, started=True
+                spec, call, snapshot, started=True, stopped=stopped.is_set()
             )
             assert result.task is not None
             state = result.task.state

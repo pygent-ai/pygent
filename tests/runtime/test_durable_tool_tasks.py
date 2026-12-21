@@ -93,7 +93,10 @@ async def test_durable_tool_task_persists_admission_and_terminal_result(tmp_path
 
 
 @pytest.mark.asyncio
-async def test_cancelling_started_side_effect_records_unknown_not_cancelled(tmp_path):
+@pytest.mark.parametrize("confirmed", [True, False])
+async def test_cancellation_preserves_effect_uncertainty(tmp_path, confirmed):
+    from pygent.tool.executors import current_tool_execution
+
     entered = asyncio.Event()
     registry = ExecutorRegistry()
     spec = tool(
@@ -103,7 +106,12 @@ async def test_cancelling_started_side_effect_records_unknown_not_cancelled(tmp_
 
     async def execute(arguments):
         entered.set()
-        await asyncio.Event().wait()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            if confirmed:
+                current_tool_execution().confirm_stopped()
+            raise
 
     registry.register(spec.tool_id, spec.version, LocalToolExecutor(execute))
     async with SQLiteHistoryStore(tmp_path / "history.sqlite3") as history:
@@ -113,6 +121,8 @@ async def test_cancelling_started_side_effect_records_unknown_not_cancelled(tmp_
         assert await manager.cancel(task.task_id) is True
         result = await manager.get_result(task.task_id)
 
-    assert result is not None and result.status == "unknown"
+    expected = ToolTaskState.CANCELLED if confirmed else ToolTaskState.UNKNOWN
+    assert result is not None and result.status == expected.value
     assert result.side_effect_committed is None
-    assert result.task is not None and result.task.state is ToolTaskState.UNKNOWN
+    assert result.task is not None and result.task.state is expected
+    assert result.error_code == ("execution_stopped" if confirmed else None)

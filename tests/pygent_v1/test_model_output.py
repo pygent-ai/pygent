@@ -92,6 +92,22 @@ def test_stop_requires_cleanup_evidence_and_retains_side_effect_warning(
         assert "may remain" in text and text.count("stage-one") == 1
 
 
+def test_confirmed_cancellation_survives_missing_output_snapshot(view):
+    value = {
+        "task": {"state": "cancelled"},
+        "result": {
+            "name": "bash",
+            "status": "cancelled",
+            "error_kind": "cancelled",
+            "error_code": "execution_stopped",
+            "side_effect_committed": None,
+        },
+    }
+    text = view.project(success("tool_task_stop", value), {}).output
+    assert "status: stopped" in text and "may remain" in text
+    assert "unknown" not in text and "error:" not in text
+
+
 def test_final_result_wins_over_snapshot(view):
     data = snapshot()
     data["task"]["state"] = "succeeded"

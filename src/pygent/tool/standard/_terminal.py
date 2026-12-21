@@ -768,7 +768,9 @@ class TerminalTools(NativeShellTools):
             cancelled = True
         finally:
             cleanup = asyncio.create_task(
-                process.aclose(self._is_windows),
+                process.aclose(self._is_windows, cancelled=cancelled)
+                if isinstance(process, _process.ShellProcess)
+                else process.aclose(self._is_windows),
                 name="pygent-terminal-cleanup",
             )
             # Repeated caller cancellation must neither restart the budget nor
@@ -781,6 +783,13 @@ class TerminalTools(NativeShellTools):
                     if cleanup.cancelled():
                         raise
                     cancelled = True
+            if (
+                cancelled
+                and cleanup_complete
+                and isinstance(process, _process.ShellProcess)
+                and context.confirm_stopped
+            ):
+                context.confirm_stopped()
             self.session_store.release(session.task_id)
             final = session.close(cleanup_complete=cleanup_complete)
             await self._publish(

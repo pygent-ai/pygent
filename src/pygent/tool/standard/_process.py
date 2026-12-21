@@ -12,7 +12,7 @@ import asyncio
 import os
 import shutil
 import signal
-import subprocess
+import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -20,6 +20,9 @@ from typing import Any, cast
 
 from ._shell_decode import MAX_OUTPUT_BYTES, decode_output
 from ._shell_output import ShellOutput, capture_chunk
+
+if sys.platform == "win32":
+    from ._windows_job import CREATE_SUSPENDED, WindowsJob
 
 MAX_FULL_OUTPUT_BYTES = 16 * 1024 * 1024
 PROCESS_KILL_GRACE_SECONDS = 1.0
@@ -87,29 +90,6 @@ def format_result(
     return result
 
 
-async def terminate_windows_process_tree(
-    pid: int, terminator: ShellProcess
-) -> bool:
-    """Run taskkill within the caller's cleanup deadline and own its transport."""
-
-    try:
-        await terminator.start(
-            "taskkill",
-            "/PID",
-            str(pid),
-            "/T",
-            "/F",
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        await asyncio.shield(terminator.outcome_ready)
-        assert terminator.transport is not None
-        return terminator.transport.get_returncode() == 0
-    finally:
-        terminator.close()
-
-
 class ShellProcess(asyncio.SubprocessProtocol):
     """Own a process transport and bounded capture until exit AND pipe EOF.
 
@@ -125,6 +105,7 @@ class ShellProcess(asyncio.SubprocessProtocol):
         task_prefix: str = "pygent-shell",
     ) -> None:
         self.transport: asyncio.SubprocessTransport | None = None
+        self.job: WindowsJob | None = None
         self.output_file = output_file
         self.outcome_ready: asyncio.Future[None] = (
             asyncio.get_running_loop().create_future()
@@ -139,11 +120,15 @@ class ShellProcess(asyncio.SubprocessProtocol):
         self.task_prefix = task_prefix
         self._write_ready = asyncio.Event()
         self._write_ready.set()
+        self.launched = False
         self.startup: (
             asyncio.Task[tuple[asyncio.SubprocessTransport, ShellProcess]] | None
         ) = None
 
     async def start(self, *args: str, **kwargs: Any) -> None:
+        if sys.platform == "win32":
+            self.job = WindowsJob()
+            kwargs["creationflags"] = kwargs.get("creationflags", 0) | CREATE_SUSPENDED
         self.startup = asyncio.create_task(
             asyncio.get_running_loop().subprocess_exec(lambda: self, *args, **kwargs),
             name=f"{self.task_prefix}-startup",
@@ -152,7 +137,15 @@ class ShellProcess(asyncio.SubprocessProtocol):
         self.startup.add_done_callback(
             lambda task: None if task.cancelled() else task.exception()
         )
-        await asyncio.shield(self.startup)
+        transport, _ = await asyncio.shield(self.startup)
+        if self.job is not None:
+            try:
+                self.job.start(transport.get_pid())
+            except OSError:
+                # A failure before assignment leaves a suspended process outside the job.
+                transport.close()
+                raise
+            self.launched = True
 
     def connection_made(self, transport: asyncio.BaseTransport) -> None:
         self.transport = cast(asyncio.SubprocessTransport, transport)
@@ -226,13 +219,16 @@ class ShellProcess(asyncio.SubprocessProtocol):
     def close(self) -> None:
         # Disable writes before the caller closes its temporary output file.
         self.close_requested = True
+        if self.job is not None:
+            self.job.close()
+            self.job = None
         self.output_file = None
         if self.transport is not None:
             self.transport.close()
             if self.startup is not None and not self.startup.done():
                 self.startup.cancel()
 
-    async def aclose(self, is_windows: bool) -> bool:
+    async def aclose(self, is_windows: bool, *, cancelled: bool = False) -> bool:
         """Spend one cleanup budget, then close local handles unconditionally."""
         try:
             async with asyncio.timeout(PROCESS_CLEANUP_SECONDS):
@@ -240,7 +236,11 @@ class ShellProcess(asyncio.SubprocessProtocol):
                     # Let pipe connection finish without cancelling asyncio's
                     # own startup waiter, which may otherwise wait for EOF.
                     await asyncio.shield(self.startup)
-                if self.connection_closed or self.transport is None:
+                if self.transport is None:
+                    return True
+                # EOF can precede cancellation while a descendant with redirected
+                # handles is still alive. Normal completion leaves such apps alone.
+                if self.connection_closed and not (cancelled and self.job is not None):
                     return True
                 terminated = await self._terminate_tree(is_windows)
                 await asyncio.shield(self.outcome_ready)
@@ -252,14 +252,18 @@ class ShellProcess(asyncio.SubprocessProtocol):
 
     async def _terminate_tree(self, is_windows: bool) -> bool:
         assert self.transport is not None
-        pid = self.transport.get_pid()
         if is_windows:
-            # taskkill cannot reliably identify descendants of an exited parent.
-            # Do not target a potentially reused PID; report incomplete cleanup.
-            if self.transport.get_returncode() is not None:
+            if self.job is None:
                 return False
-            return await terminate_windows_process_tree(pid, type(self)(None))
+            if not self.launched:
+                # Cancellation during pipe setup: no thread has been resumed.
+                if self.transport.get_returncode() is None:
+                    self.transport.kill()
+                return True
+            await self.job.terminate()
+            return True
 
+        pid = self.transport.get_pid()
         # A POSIX process group can outlive its leader. Always signal the group.
         kill_process_group = os.killpg  # type: ignore[attr-defined]
         try:
@@ -337,7 +341,7 @@ async def run_shell_command(
         cancelled = True
     finally:
         cleanup = asyncio.create_task(
-            process.aclose(is_windows),
+            process.aclose(is_windows, cancelled=cancelled),
             name=f"pygent-{shell_name}-cleanup",
         )
         # Repeated caller cancellation must neither restart the budget
@@ -352,6 +356,8 @@ async def run_shell_command(
                 cancelled = True
         capture.finish(discard_log=not (capture.store or cancelled or log_exposed))
         if cancelled:
+            if cleanup_complete and context is not None and context.confirm_stopped:
+                context.confirm_stopped()
             if context is not None and context.publish_output is not None:
                 await context.publish_output(
                     capture.snapshot(cleanup_complete=cleanup_complete)
@@ -403,5 +409,4 @@ __all__ = [
     "format_result",
     "run_shell_command",
     "save_full_output",
-    "terminate_windows_process_tree",
 ]

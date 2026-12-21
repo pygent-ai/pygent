@@ -13,6 +13,7 @@ import uuid
 from collections import deque
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager
+from dataclasses import replace
 from typing import Any, TypeVar
 
 from pygent.core import Agent, CapacityPermit, Context, JsonValue, Message, Module
@@ -373,14 +374,10 @@ class LocalRuntime(_LifecycleMixin, _RecoveryMixin, _ToolJobsMixin):
                 )
                 token = _capacity_permit.set(permit)
                 try:
-                    managed_context = ToolExecutionContext(
-                        deadline=context.deadline,
-                        emit=context.emit,
+                    managed_context = replace(
+                        context,
                         execution_id=context.execution_id
                         or f"detached:{context.task_id or call.call_id}",
-                        task_id=context.task_id,
-                        recovery=context.recovery,
-                        publish_output=context.publish_output,
                         admitted=True,
                         origin_execution_id=origin_execution_id,
                     )
