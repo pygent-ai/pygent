@@ -72,9 +72,11 @@ class ToolExecutionContext:
     # recovery protocol and authorization decisions; an admitted context
     # grants no persistent-state permission by itself.
     admitted: bool = False
+    # Provenance only. Detached tasks keep their independent execution identity.
+    origin_execution_id: str | None = None
 
     def __post_init__(self) -> None:
-        for name in ("execution_id", "task_id"):
+        for name in ("execution_id", "task_id", "origin_execution_id"):
             value = getattr(self, name)
             if value is not None and (not isinstance(value, str) or not value):
                 raise ValueError(f"{name} must be a non-empty string or None")
@@ -668,6 +670,15 @@ class ToolTaskManager(Protocol):
     async def close(self, *, cancel: bool = False) -> None: ...
 
 
+def _timed_task(task: ToolTask, started: float | None) -> ToolTask:
+    """Only persist durations. Monotonic timestamps are local to this process."""
+    if started is None:
+        return task
+    return replace(task, metadata={
+        **dict(task.metadata), "elapsed_seconds": round(time.monotonic() - started, 3),
+    })
+
+
 def _cancelled_task_result(
     spec: ToolSpec,
     call: ToolCall,
@@ -781,6 +792,7 @@ class InMemoryToolTaskManager:
         self._max_retained_tasks = max_retained_tasks
         self._emit = _guarded_event_sink(emit) if emit is not None else None
         self._snapshots: dict[str, ToolTask] = {}
+        self._started_at: dict[str, float] = {}
         self._results: dict[str, ToolResult] = {}
         self._outputs: dict[str, JsonValue] = {}
         self._tasks: dict[str, asyncio.Task[None]] = {}
@@ -849,6 +861,7 @@ class InMemoryToolTaskManager:
     ) -> None:
         running = replace(snapshot, state=ToolTaskState.RUNNING)
         async with self._lock:
+            self._started_at[snapshot.task_id] = time.monotonic()
             self._snapshots[snapshot.task_id] = running
         if self._emit is not None:
             await self._emit(
@@ -897,7 +910,9 @@ class InMemoryToolTaskManager:
             )
             result = replace(result, task=replace(snapshot, state=state))
         async with self._lock:
-            self._snapshots[snapshot.task_id] = replace(snapshot, state=state)
+            terminal = _timed_task(replace(snapshot, state=state), self._started_at.pop(snapshot.task_id, None))
+            result = replace(result, task=terminal)
+            self._snapshots[snapshot.task_id] = terminal
             self._results[snapshot.task_id] = result
             if result.output is not None:
                 self._outputs[snapshot.task_id] = result.output
@@ -937,6 +952,7 @@ class InMemoryToolTaskManager:
         excess = len(terminal_ids) - self._max_retained_tasks + reserve
         for task_id in terminal_ids[: max(0, excess)]:
             self._snapshots.pop(task_id, None)
+            self._started_at.pop(task_id, None)
             self._results.pop(task_id, None)
             self._outputs.pop(task_id, None)
             self._tasks.pop(task_id, None)
@@ -948,7 +964,8 @@ class InMemoryToolTaskManager:
 
     async def get_task(self, task_id: str) -> ToolTask | None:
         async with self._lock:
-            return self._snapshots.get(task_id)
+            task = self._snapshots.get(task_id)
+            return _timed_task(task, self._started_at.get(task_id)) if task else None
 
     async def get_task_by_call(self, call_id: str) -> ToolTask | None:
         """Return the newest task admitted for ``call_id``, if any.

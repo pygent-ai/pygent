@@ -45,6 +45,7 @@ from . import _process
 from ._bash import bash_shell_identity
 from ._powershell import powershell_shell_identity
 from ._shell import ShellIdentity
+from ._shell_output import ShellOutput
 from ._shell_tools import NativeShellTools
 from ._zsh import zsh_shell_identity
 
@@ -90,18 +91,6 @@ def _interactive_command_args(identity: ShellIdentity) -> list[str]:
     return [identity.executable, *identity.args, "-l"]
 
 
-def _tail_window(
-    output_file: Any, process: Any, limit: int
-) -> bytes:
-    end = process.captured
-    start = max(0, end - limit)
-    position = output_file.tell()
-    output_file.seek(start)
-    data = output_file.read(end - start)
-    output_file.seek(position)
-    return data
-
-
 @dataclass(slots=True)
 class TerminalSession:
     """One live interactive session owned by an admitted terminal ToolTask.
@@ -116,7 +105,7 @@ class TerminalSession:
     task_id: str
     identity: ShellIdentity
     process: Any
-    output_file: Any
+    output_file: ShellOutput
     cwd: str
     initial_command: str | None = None
     backend: str = "pipe"
@@ -129,9 +118,7 @@ class TerminalSession:
     def tail(self, limit: int = _TERMINAL_WINDOW_BYTES) -> str:
         """Return the newest bounded window of session output."""
 
-        return _process.decode_output(
-            _tail_window(self.output_file, self.process, limit), limit
-        )
+        return self.output_file.project(limit, tail_only=True)[0]
 
     async def write(self, payload: bytes) -> bool:
         if self.closed:
@@ -142,17 +129,21 @@ class TerminalSession:
         """Freeze the bounded final projection; later reads never touch the file."""
 
         if self.final_output is None:
+            self.output_file.finish()
             transport = self.process.transport
             returncode = transport.get_returncode() if transport else None
             exit_code: int | str = returncode if returncode is not None else -1
+            text, truncated = self.output_file.project(_MAX_OUTPUT_BYTES)
             self.final_output = _process.format_result(
                 exit_code,
-                self.tail(_MAX_OUTPUT_BYTES),
+                text,
+                truncated=truncated,
                 max_output_bytes=_MAX_OUTPUT_BYTES,
                 max_capture_bytes=_TERMINAL_CAPTURE_BYTES,
                 capture_truncated=self.process.truncated,
                 cleanup_complete=cleanup_complete,
             )
+            self.final_output = self.output_file.final_text(self.final_output, exit_code)
         return self.final_output
 
     def release(self) -> None:
@@ -483,7 +474,7 @@ class TerminalTools(NativeShellTools):
                     code="unknown_terminal_task",
                     side_effect_committed=False,
                 )
-            before = session.process.captured
+            before = session.output_file.received
             if not await self._await_process(session):
                 raise ToolExecutionError(
                     f"input was not confirmed for terminal task {task_id}",
@@ -509,7 +500,8 @@ class TerminalTools(NativeShellTools):
                 "written": True,
                 # Whether this call observed new bytes; the output below is a
                 # stream window, never a per-command result (proposal §7.7).
-                "new_output": session.process.captured != before,
+                "new_output": session.output_file.received != before,
+                "output_path": session.output_file.path,
                 "state": "closed" if session.closed else "running",
                 "backend": session.backend,
                 "output": output,
@@ -595,8 +587,15 @@ class TerminalTools(NativeShellTools):
     ) -> TerminalSession:
         # The capture file belongs to the session, not to this call, so it stays
         # open until the session is released.
-        output_file = tempfile.TemporaryFile()  # noqa: SIM115
-        process = self._new_process(output_file)
+        output_file = ShellOutput(
+            tempfile.TemporaryFile(),  # noqa: SIM115 - owned by TerminalSession
+            cwd, _MAX_OUTPUT_BYTES, _TERMINAL_CAPTURE_BYTES, "terminal",
+        )
+        try:
+            process = self._new_process(output_file)
+        except BaseException:
+            output_file.close()
+            raise
         session = TerminalSession(
             task_id=task_id,
             identity=self.shell_identity,
@@ -608,6 +607,7 @@ class TerminalTools(NativeShellTools):
         )
         try:
             self.session_store.create(session)
+            output_file.open_log()
         except BaseException:
             # Registration failed: this session never reaches the driver's
             # finally, so its locally allocated resources are rolled back here.
@@ -630,7 +630,7 @@ class TerminalTools(NativeShellTools):
         loop = asyncio.get_running_loop()
         deadline = loop.time() + _TERMINAL_READ_TIMEOUT_SECONDS
         while (
-            session.process.captured == before
+            session.output_file.received == before
             and not session.closed
             and loop.time() < deadline
         ):
@@ -766,10 +766,11 @@ class TerminalTools(NativeShellTools):
 
     async def _publish(self, session: TerminalSession) -> None:
         publish_output = session.publish_output
-        if publish_output is None or session.process.captured == session.published_bytes:
+        if publish_output is None or session.output_file.received == session.published_bytes:
             return
-        await publish_output(session.tail())
-        session.published_bytes = session.process.captured
+        version = session.output_file.received
+        await publish_output(session.output_file.snapshot())
+        session.published_bytes = version
 
     def _process_kwargs(self, cwd: str, output: Any = None) -> dict[str, Any]:
         kwargs: dict[str, Any] = {

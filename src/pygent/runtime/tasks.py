@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from dataclasses import replace
 from uuid import uuid4
 
@@ -30,6 +31,7 @@ from pygent.tool.executors import (
     _cancelled_task_result,
     _execute_with_timeout,
     _guarded_event_sink,
+    _timed_task,
     _tool_task_terminal_event,
     result_from_exception,
 )
@@ -76,6 +78,7 @@ class DurableToolTaskManager:
         self._executions: dict[str, ToolTaskExecution] = {}
         self._lock = asyncio.Lock()
         self._prepared_ids: set[str] = set()
+        self._started_at: dict[str, float] = {}
         self._owner_id = f"tool-owner-{uuid4()}"
         self._lease_ttl = 30.0
         self._heartbeat: asyncio.Task[None] | None = None
@@ -280,6 +283,7 @@ class DurableToolTaskManager:
                 allowed.add(JobState.RUNNING.value)
             if current is None or current.status not in allowed:
                 return
+            self._started_at[stored.task_id] = time.monotonic()
             self._tasks[stored.task_id] = asyncio.create_task(
                 self._run_job(
                     stored,
@@ -360,6 +364,9 @@ class DurableToolTaskManager:
         attempt: int | None = None,
         recovery: bool | None = None,
     ) -> None:
+        if result.task is not None:
+            started = self._started_at.pop(result.task.task_id, None)
+            result = replace(result, task=_timed_task(result.task, started))
         state = result.task.state if result.task is not None else ToolTaskState.FAILED
         if result.output is not None:
             await self._publish_output(stored.task_id, result.output)
@@ -389,6 +396,7 @@ class DurableToolTaskManager:
             current = await self.history.get_task(task_id)
             if current is None or current.status != ToolTaskState.PENDING.value:
                 return
+            self._started_at[task_id] = time.monotonic()
             self._tasks[task_id] = asyncio.create_task(
                 self._run(task_id, spec, call, execution),
                 name=f"pygent-durable-{task_id}",
@@ -461,6 +469,9 @@ class DurableToolTaskManager:
         call: ToolCall,
         result: ToolResult,
     ) -> None:
+        if result.task is not None:
+            started = self._started_at.pop(result.task.task_id, None)
+            result = replace(result, task=_timed_task(result.task, started))
         state = result.task.state if result.task is not None else ToolTaskState.FAILED
         if result.output is not None:
             await self._publish_output(task_id, result.output)
@@ -552,15 +563,19 @@ class DurableToolTaskManager:
 
     async def get_task(self, task_id: str) -> ToolTask | None:
         await self._recover_observation(task_id)
-        job = await self.history.get_job_by_task(task_id)
-        if job is not None:
-            spec, call = _request_from_dict(job.request)
-            return self._job_task(job, spec, call)
-        item = await self.history.get_task(task_id)
-        if item is None:
+        stored = await self.history.get_job_by_task(task_id) or await self.history.get_task(task_id)
+        if stored is None:
             return None
-        spec, call = _request_from_dict(item.request)
-        return self._snapshot(task_id, spec, call, ToolTaskState(item.status))
+        if stored.result is not None:
+            final = tool_result_from_dict(stored.result).task
+            if final is not None:
+                return final
+        spec, call = _request_from_dict(stored.request)
+        task = (
+            self._job_task(stored, spec, call) if isinstance(stored, StoredJob)
+            else self._snapshot(task_id, spec, call, ToolTaskState(stored.status))
+        )
+        return _timed_task(task, self._started_at.get(task_id))
 
     def task_started(self, task_id: str) -> bool:
         """Synchronous launch check for cleanups that must not await.

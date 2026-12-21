@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pygent.agent.pygent_v1.core.paths import project_pygent_root, user_pygent_root
 from pygent.llm import ModelConfig
+from pygent.tool.output import OutputPolicy
 
 
 def _abs_path(value: str | Path) -> str:
@@ -364,6 +365,7 @@ class RunConfig:
     cli_bash_presets: list[BashCliPreset] = field(
         default_factory=default_cli_bash_presets
     )
+    tool_output: OutputPolicy = field(default_factory=OutputPolicy)
     bash_full_output_allowlist: list[str] = field(default_factory=list)
     allow_read_outside_workspace: bool = True
     user_pygent_root: str = ""
@@ -488,6 +490,7 @@ class RunConfig:
                 "context_compression_file_read_max_chars must be greater than or equal to 0"
             )
         for name, cls in (
+            ("tool_output", OutputPolicy),
             ("runtime_durability", RuntimeDurabilityConfig),
             ("runtime_steering", RuntimeSteeringConfig),
             ("runtime_capacity", RuntimeCapacityConfig),

@@ -325,10 +325,15 @@ class PygentAgent(Agent[UserMessage, AIMessage]):
         if self._toolkit is None:
             raise RuntimeError("PygentAgent run graph has not been assembled")
         realtime_specs = (SPEAK_TOOL_SPEC,) if self.realtime_interaction_enabled else ()
+        # ToolSpec.timeout governs execution. wait_timeout only ends observation.
+        specs = tuple(
+            replace(spec, timeout=self.config.tool_output.query_timeout_seconds)
+            if spec.definition.name in {"grep", "glob", "diff"} else spec
+            for spec in (*self._toolkit.specs, DIFF_TOOL_SPEC)
+        )
         return ToolCallLayer(
             tools=(
-                *self._toolkit.specs,
-                DIFF_TOOL_SPEC,
+                *specs,
                 *realtime_specs,
                 *self._external_tools,
             ),
@@ -338,7 +343,7 @@ class PygentAgent(Agent[UserMessage, AIMessage]):
                 preauthorized_tools=self.config.runtime_approvals.preauthorized_tools,
                 interactive=self.interactive_approvals,
                 scope_key="pygent_v1",
-                detached_tools=("bash",),
+                detached_tools=("bash", "grep", "glob", "diff"),
             ),
             max_concurrency=max_concurrency,
         )

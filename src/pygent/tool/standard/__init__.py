@@ -60,6 +60,7 @@ class StandardTools:
             max_capture_bytes=max_capture_bytes,
         )
         self.files = FileTools(
+            query_manager=lambda: self.bash.task_manager,
             workspace_root=workspace_root,
             restrict_to_workspace=restrict_to_workspace,
             max_media_bytes=max_media_bytes,

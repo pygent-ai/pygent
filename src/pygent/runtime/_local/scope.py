@@ -1143,7 +1143,9 @@ class _ManagedScope(ExecutionScope):
                 error_kind="capability_error",
                 error_code="executor_unavailable",
             )
-        execute = frame.runtime._detached_tool_execution(binding_state, registry)
+        execute = frame.runtime._detached_tool_execution(
+            binding_state, registry, origin_execution_id=self.record.execution_id
+        )
         if self.record.history is not None:
             prepare_job = getattr(manager, "prepare_job", None)
             if (

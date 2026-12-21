@@ -28,8 +28,11 @@ from pydantic import Field
 
 from pygent.core import freeze_json_object
 from pygent.core._tool_values import MediaBlock, MediaSource, ToolResultText
-from pygent.tool.executors import ToolExecutionError
+from pygent.tool.executors import ToolExecutionError, current_tool_execution
 from pygent.tool.functional import tool
+from pygent.tool.output import DEFAULT_OUTPUT_POLICY, current_store
+from pygent.tool.query import run_query
+from pygent.tool.task_handle import ToolTaskHandle
 from pygent.tool.types import (
     IdempotencyPolicy,
     ToolOutput,
@@ -1848,6 +1851,13 @@ def _fd_ignore_arguments(include_ignored: bool) -> list[str]:
     return arguments
 
 
+def _record_search_limits(reached: bool, capped: bool, lines: bool = False) -> None:
+    store = current_store.get()
+    if store is not None:
+        store.metadata.update(query_limit_reached=reached, capture_truncated=capped,
+                              lines_truncated=lines)
+
+
 def _render_search_result(output: str, notices: list[str]) -> str:
     return output + (f"\n\n[{'. '.join(notices)}]" if notices else "")
 
@@ -1935,6 +1945,7 @@ class FileTools:
         *,
         workspace_root: str | Path,
         restrict_to_workspace: bool = True,
+        query_manager: Callable[[], Any] | None = None,
         max_read_bytes: int = 1024 * 1024,
         max_media_bytes: int = _DEFAULT_MAX_MEDIA_BYTES,
         max_image_output_bytes: int = _DEFAULT_MAX_IMAGE_OUTPUT_BYTES,
@@ -1978,6 +1989,7 @@ class FileTools:
             workspace_root, restrict_to_workspace=restrict_to_workspace
         )
         self.workspace_root = self.path_context.workspace_root
+        self._query_manager = query_manager
         self.max_read_bytes = max_read_bytes
         self.max_media_bytes = max_media_bytes
         self.max_image_output_bytes = max_image_output_bytes
@@ -2612,7 +2624,9 @@ class FileTools:
         tool_id="standard.files.glob",
         version="3.1.0",
         side_effect=ToolSideEffect.READ,
-        timeout=30,
+        timeout=DEFAULT_OUTPUT_POLICY.query_timeout_seconds,
+        wait_timeout=30,
+        wait_timeout_parameter="timeout",
         resource_key="filesystem",
         sandbox_profile="workspace",
         required_permissions=("filesystem:read",),
@@ -2645,9 +2659,17 @@ class FileTools:
                 )
             ),
         ] = False,
-    ) -> str:
+        is_background: bool = False,
+        timeout: Annotated[float | None, Field(ge=0, allow_inf_nan=False)] = None,
+    ) -> str | dict[str, Any] | ToolTaskHandle:
         """Search for files by glob pattern while respecting ignore files."""
 
+        if current_tool_execution() is None and (is_background or timeout is not None):
+            return await run_query(
+                self.glob, manager=self._query_manager() if self._query_manager else None,
+                pattern=pattern, path=path, limit=limit, include_ignored=include_ignored,
+                is_background=is_background, timeout=timeout,
+            )
         return await self._search_service.glob(pattern, path, limit, include_ignored)
 
     async def _glob(
@@ -2769,6 +2791,7 @@ class FileTools:
                 f"{limit} results limit reached. Use limit={limit * 2} for more, "
                 "or refine pattern"
             )
+        _record_search_limits(reached_limit, bytes_truncated)
         if bytes_truncated:
             notices.append(
                 f"{_search_output_budget_label(self.max_search_output_bytes)} "
@@ -2794,6 +2817,8 @@ class FileTools:
             relative = _relative_search_path(candidate, root)
             if _matches_search_glob(relative.rstrip("/"), pattern):
                 lines.append(relative)
+                if len(lines) > limit:
+                    break
         reached_limit = len(lines) > limit
         lines = lines[:limit]
         if not lines:
@@ -2807,6 +2832,7 @@ class FileTools:
                 f"{limit} results limit reached. Use limit={limit * 2} for more, "
                 "or refine pattern"
             )
+        _record_search_limits(reached_limit, bytes_truncated)
         if bytes_truncated:
             notices.append(
                 f"{_search_output_budget_label(self.max_search_output_bytes)} "
@@ -2843,7 +2869,9 @@ class FileTools:
         tool_id="standard.files.grep",
         version="3.1.0",
         side_effect=ToolSideEffect.READ,
-        timeout=30,
+        timeout=DEFAULT_OUTPUT_POLICY.query_timeout_seconds,
+        wait_timeout=30,
+        wait_timeout_parameter="timeout",
         resource_key="filesystem",
         sandbox_profile="workspace",
         required_permissions=("filesystem:read",),
@@ -2892,9 +2920,18 @@ class FileTools:
                 )
             ),
         ] = False,
-    ) -> str:
+        is_background: bool = False,
+        timeout: Annotated[float | None, Field(ge=0, allow_inf_nan=False)] = None,
+    ) -> str | dict[str, Any] | ToolTaskHandle:
         """Search file contents with ripgrep while respecting ignore files."""
 
+        if current_tool_execution() is None and (is_background or timeout is not None):
+            return await run_query(
+                self.grep, manager=self._query_manager() if self._query_manager else None,
+                pattern=pattern, path=path, limit=limit, include_ignored=include_ignored,
+                glob=glob, ignoreCase=ignoreCase, literal=literal, context=context,
+                is_background=is_background, timeout=timeout,
+            )
         return await self._search_service.grep(
             pattern, path, glob, ignoreCase, literal, context, limit, include_ignored
         )
@@ -3093,6 +3130,7 @@ class FileTools:
                 f"{limit} matches limit reached. Use limit={limit * 2} for more, "
                 "or refine pattern"
             )
+        _record_search_limits(reached_limit, bytes_truncated, lines_truncated)
         if bytes_truncated:
             notices.append(
                 f"{_search_output_budget_label(self.max_search_output_bytes)} "
@@ -3307,6 +3345,7 @@ class FileTools:
             notices.append(
                 f"long lines truncated to {self.max_grep_line_length} characters"
             )
+        _record_search_limits(reached_limit, bytes_truncated, lines_truncated)
         if bytes_truncated:
             notices.append(
                 f"{_search_output_budget_label(self.max_search_output_bytes)} "

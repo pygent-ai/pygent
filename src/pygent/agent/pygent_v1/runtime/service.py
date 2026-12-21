@@ -41,6 +41,10 @@ from pygent.agent.pygent_v1.runtime.attachments import (
 )
 from pygent.agent.pygent_v1.runtime.bash_tasks import BashTaskObservations
 from pygent.agent.pygent_v1.runtime.mcp import ReadinessRetryingTransport
+from pygent.agent.pygent_v1.runtime.output import (
+    SPOOLED_TEXT_TOOL_NAMES,
+    OutputExecutor,
+)
 from pygent.agent.pygent_v1.runtime.reminders import ReminderService
 from pygent.agent.pygent_v1.scheduler.tools import (
     SCHEDULER_TOOL_SPECS,
@@ -349,7 +353,7 @@ class _DiffExecutor:
         del spec
         if context.execution_id is None:
             raise RuntimeError("managed diff execution requires an execution id")
-        execution_context = await self.service._turn_context(context.execution_id)
+        execution_context = await self.service._turn_context(context.origin_execution_id or context.execution_id)
         diff = DiffTool(
             case_run_ref=execution_context.case_run_ref,
             workspace_root=self.service.config.workspace_root,
@@ -452,7 +456,9 @@ class PygentRuntimeService:
         ).register_into_runtime(
             self.runtime,
             executor_factory=lambda spec, handler: (
-                WorkspaceToolExecutor(handler)
+                OutputExecutor(handler, self)
+                if spec.definition.name in SPOOLED_TEXT_TOOL_NAMES
+                else WorkspaceToolExecutor(handler)
                 if spec.sandbox_profile == "workspace"
                 else LocalToolExecutor(handler)
             ),

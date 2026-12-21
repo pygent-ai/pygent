@@ -1265,7 +1265,7 @@ async def test_glob_finds_relative_files_and_exposes_pi_schema(tmp_path):
     parameters = _parameters(tools.glob)
     assert parameters["required"] == ["pattern"]
     assert parameters["additionalProperties"] is False
-    assert set(parameters["properties"]) == {"pattern", "path", "limit", "include_ignored"}
+    assert set(parameters["properties"]) == {"pattern", "path", "limit", "include_ignored", "timeout", "is_background"}
     assert parameters["properties"]["include_ignored"]["default"] is False
     assert parameters["properties"]["path"]["type"] == "string"
     assert parameters["properties"]["limit"]["default"] == 1000
@@ -1286,6 +1286,8 @@ def test_grep_tool_exposes_pi_input_schema(tmp_path):
         "context",
         "limit",
         "include_ignored",
+        "timeout",
+        "is_background",
     }
     assert parameters["required"] == ["pattern"]
     assert properties["path"]["type"] == "string"

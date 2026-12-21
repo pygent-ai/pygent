@@ -351,7 +351,7 @@ class LocalRuntime(_LifecycleMixin, _RecoveryMixin, _ToolJobsMixin):
         return gates
 
     def _detached_tool_execution(
-        self, binding_state: _BindingState, registry: Any
+        self, binding_state: _BindingState, registry: Any, *, origin_execution_id: str | None = None
     ) -> Callable[[ToolSpec, ToolCall, ToolExecutionContext], Awaitable[object]]:
         async def execute(
             spec: ToolSpec, call: ToolCall, context: ToolExecutionContext
@@ -382,6 +382,7 @@ class LocalRuntime(_LifecycleMixin, _RecoveryMixin, _ToolJobsMixin):
                         recovery=context.recovery,
                         publish_output=context.publish_output,
                         admitted=True,
+                        origin_execution_id=origin_execution_id,
                     )
                     return await registry.execute(spec, call, managed_context)
                 finally:

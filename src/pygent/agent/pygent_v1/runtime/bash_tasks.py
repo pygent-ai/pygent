@@ -158,6 +158,7 @@ class BashTaskObservations:
             defer_file_effects=True,
             allow_read_outside_workspace=self.config.allow_read_outside_workspace,
             bash_full_output_allowlist=self.config.bash_full_output_allowlist,
+            output_policy=self.config.tool_output,
             root_ignored_dirs=(self.config.workspace_runtime_dir,),
         )
         # Reuse the persisted audit call on restart. The command is only observed,

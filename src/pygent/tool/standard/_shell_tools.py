@@ -23,9 +23,10 @@ from pygent.tool.task_handle import ToolTaskHandle
 from . import _process
 from ._paths import ToolPathContext, resolve_workspace_directory
 from ._shell import ShellIdentity
+from ._task_control import TaskControlTools
 
 
-class NativeShellTools:
+class NativeShellTools(TaskControlTools):
     """Assembly for one native shell executable and its managed task facility."""
 
     tool_name: ClassVar[str] = ""

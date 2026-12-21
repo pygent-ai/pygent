@@ -105,8 +105,8 @@ read_only_tools = ToolKit(
 `glob` 与 `grep` 保留 Pygent 的工具名，并采用 Pi coding agent 的精简模型接口：
 
 ```text
-glob(pattern, path?, limit=1000, include_ignored=false)
-grep(pattern, path?, glob?, ignoreCase=false, literal=false, context=0, limit=100, include_ignored=false)
+glob(pattern, path?, limit=1000, include_ignored=false, is_background=false, timeout=null)
+grep(pattern, path?, glob?, ignoreCase=false, literal=false, context=0, limit=100, include_ignored=false, is_background=false, timeout=null)
 ```
 
 `glob` 返回相对于搜索目录的路径；`grep` 返回
@@ -227,7 +227,22 @@ asyncio.run(main())
 
 模型调用必须由应用授权选择 `lifecycle="detach"`，才会 admission 独立任务并应用有限等待；`is_background=True` 只请求立即返回，不授予权限。`lifecycle="sync"` 保持当前执行内同步等待；显式后台参数与同步授权冲突时拒绝调用。未配置 `wait_timeout` 的 detach 默认立即返回。有限等待释放并恢复 Parent runnable lease，实际工具执行仍占用其工具资源。Parent 的截止限制观察等待，不作为新任务的命令截止时间。
 
-模型侧得到严格 JSON `ToolResult`：完成时是最终结果，仍运行时为 `status="detached"`、`task` 快照和当前 `output`，并附查询/停止提示。活 handle 在工具适配边界转换，不进入 schema output、Context 或 wire。`tool_task_get` 不等待，返回 `task`、已保存 `output` 和可选最终 `result`；`tool_task_stop` 返回 `cancel_requested` 及同样快照，不把取消请求解释为已停止或副作用已撤销。
+模型侧得到 JSON `ToolResult`。仍运行时返回 `status="detached"`、`task` 快照及当前可用的 `output`。活 handle 在工具适配边界转换，不进入 schema output、Context 或 wire。
+
+`tool_task_get(task_id, wait_seconds=0)` 默认立即查询。正数表示最多等待多少秒，等待到期后任务继续执行。运行时读取 `output`，完成后读取 `result.output`。模型侧只返回一次最终内容。任务管理器有计时信息时，`task.metadata.elapsed_seconds` 给出已运行的秒数。`tool_task_stop` 返回 `cancel_requested` 及同样快照，实际状态以 `task.state` 为准。
+
+Pygent V1 对 `grep`、`glob` 和 `diff` 使用已有的 detach 执行路径。默认前台等待 30 秒，单次调用的 `timeout` 覆盖等待时间。`is_background=true` 立即返回任务引用。`RunConfig.tool_output` 支持以下设置。
+
+| 字段 | 默认值 | 作用 |
+|---|---:|---|
+| `query_timeout_seconds` | 600 | 查询执行截止时间，设为 `None` 可取消这一层截止时间 |
+| `snapshot_bytes` | 4096 | Shell 运行中快照的尾部字节预算 |
+| `max_bytes` | 134217728 | 每个运行目录的托管输出文件预算 |
+| `retention_seconds` | 604800 | 托管输出文件保留时间，设为 `None` 只按容量清理 |
+
+托管 Shell 快照含 `tail` 和可用时的 `output_path`。可用 `read` 或 `grep` 查询已写入的文本。动态进度可能覆盖末尾的显示行。大搜索结果通过 `full_output_path` 引用本次查询捕获的内容，查询和捕获限制仍然生效。`read` 自身不产生新的结果文件。
+
+清理在托管输出工具结束时触发，只处理当前运行目录下由该机制命名的文件。优先删除过期文件，再按时间从旧到新释放空间。当前结果及仍在写入的日志受保护，因此并发任务期间可能暂时超出预算。日志到期或被淘汰后，历史任务记录中的文件路径可能失效。
 
 打断转后台适用于已通过独立任务 admission 运行且被同步等待的 shell 调用（detach 生命周期 + 有限等待）：ReAct 立即响应打断时，该等待立即返回 `status="detached"` 快照与已捕获输出，任务不因打断停止。打断不重新执行命令、不更换 `task_id`、不重置任务执行预算，也不向进程发送停止或中断信号；停止与 Ctrl+C 仍只能通过任务控制表达。以同步生命周期执行的 shell 调用没有可移交的独立任务，打断时与其他工具一致返回 `status="cancelled"`。
 

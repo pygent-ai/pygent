@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import difflib
+import threading
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -11,13 +14,15 @@ from pydantic import Field
 from pygent.agent.pygent_v1.core.io import write_text
 from pygent.agent.pygent_v1.schema import CaseRunRef
 from pygent.tool import IdempotencyPolicy, ToolKit, ToolSideEffect
+from pygent.tool.executors import current_tool_execution
 from pygent.tool.functional import tool
+from pygent.tool.output import DEFAULT_OUTPUT_POLICY, MODEL_LIMIT
+from pygent.tool.query import run_query
+from pygent.tool.task_handle import ToolTaskHandle
 
 from .events import EventStore
 
 MAX_DIFF_SNAPSHOT_BYTES = 1_000_000
-MAX_INLINE_PATCH_CHARS = 20_000
-MAX_INLINE_PATCH_LINES = 200
 
 
 @dataclass(slots=True)
@@ -228,7 +233,9 @@ class DiffTool:
         idempotency=IdempotencyPolicy.INHERENT,
         name="diff",
         description="Show persisted file diffs for the current Pygent session or run.",
-        timeout=30,
+        timeout=DEFAULT_OUTPUT_POLICY.query_timeout_seconds,
+        wait_timeout=30,
+        wait_timeout_parameter="timeout",
         resource_key="pygent.v1-diffs",
         required_permissions=("filesystem:read",),
     )
@@ -260,33 +267,46 @@ class DiffTool:
                 ge=1, description="Maximum number of persisted diff records to return."
             ),
         ] = 20,
-    ) -> dict[str, Any]:
-        records = self._records(scope)
-        if scope == "turn":
-            records = [
-                record for record in records if record.get("turn_id") == self.turn_id
-            ]
-        if path:
-            normalized = _normalize_filter_path(path, self.workspace_root)
-            records = [
-                record
-                for record in records
-                if record.get("path") == normalized
-                or record.get("relative_path")
-                == _relative_workspace_path(Path(normalized), self.workspace_root)
-            ]
-        if tool_call_id:
-            records = [
-                record
-                for record in records
-                if record.get("tool_call_id") == tool_call_id
-            ]
-        records = records[: max(0, int(limit))]
+        is_background: bool = False,
+        timeout: Annotated[float | None, Field(ge=0, allow_inf_nan=False)] = None,
+    ) -> dict[str, Any] | ToolTaskHandle:
+        if current_tool_execution() is None and (is_background or timeout is not None):
+            return await run_query(
+                self.forward, scope=scope, path=path, tool_call_id=tool_call_id,
+                format=format, limit=limit, is_background=is_background, timeout=timeout,
+            )
+        stop = threading.Event()
+        operation = asyncio.create_task(
+            asyncio.to_thread(self._query, scope, path, tool_call_id, format, limit, stop)
+        )
+        try:
+            return await asyncio.shield(operation)
+        except asyncio.CancelledError:
+            stop.set()
+            await asyncio.gather(operation, return_exceptions=True)
+            raise
+
+    def _query(self, scope, path, tool_call_id, format, limit, stop):
+        normalized = _normalize_filter_path(path, self.workspace_root) if path else None
+        relative = _relative_workspace_path(Path(normalized), self.workspace_root) if normalized else None
+        records = []
+        for record in self._records(scope):
+            if stop.is_set() or limit <= 0:
+                break
+            if scope == "turn" and record.get("turn_id") != self.turn_id:
+                continue
+            if normalized and record.get("path") != normalized and record.get("relative_path") != relative:
+                continue
+            if tool_call_id and record.get("tool_call_id") != tool_call_id:
+                continue
+            records.append(record)
+            if len(records) >= limit:
+                break
 
         if format == "json":
             return {"scope": scope, "count": len(records), "diffs": records}
         if format == "patch":
-            return self._patch_result(scope, records)
+            return self._patch_result(scope, records, stop)
         return {
             "scope": scope,
             "count": len(records),
@@ -304,7 +324,7 @@ class DiffTool:
             ],
         }
 
-    def _records(self, scope: str) -> list[dict[str, Any]]:
+    def _records(self, scope: str) -> Iterable[dict[str, Any]]:
         if scope in {"turn", "run"}:
             path = self.store.run_dir / "diffs" / "diff_events.jsonl"
         elif scope == "session":
@@ -313,12 +333,13 @@ class DiffTool:
             path = self.store.session_dir / "logs" / "diff_events.jsonl"
         else:
             raise ValueError(f"Unsupported diff scope: {scope}")
-        return list(EventStore.iter_jsonl(path))
+        return EventStore.iter_jsonl(path)
 
     def _patch_result(
-        self, scope: str, records: list[dict[str, Any]]
+        self, scope: str, records: list[dict[str, Any]], stop: threading.Event
     ) -> dict[str, Any]:
-        patches: list[str] = []
+        patch = ""
+        truncated = False
         warnings: list[dict[str, Any]] = []
         for record in records:
             patch_path = record.get("patch_path")
@@ -332,22 +353,25 @@ class DiffTool:
                     }
                 )
                 continue
-            patches.append(Path(patch_path).read_text(encoding="utf-8"))
-        patch = "\n".join(patch.rstrip("\n") for patch in patches if patch)
+            if stop.is_set():
+                break
+            if truncated:
+                continue
+            with Path(patch_path).open(encoding="utf-8") as stream:
+                part = stream.read(MODEL_LIMIT.chars + 1)
+            if not part:
+                continue
+            patch = (patch + "\n" if patch else "") + part.rstrip("\n")
+            truncated = len(part) > MODEL_LIMIT.chars or not MODEL_LIMIT.fits(patch)
         result: dict[str, Any] = {"scope": scope, "count": len(records), "patch": patch}
         if warnings:
             result["warnings"] = warnings
-        if (
-            len(patch) > MAX_INLINE_PATCH_CHARS
-            or len(patch.splitlines()) > MAX_INLINE_PATCH_LINES
-        ):
+        if truncated:
             result.update(
                 {
                     "status": "truncated",
                     "truncated": True,
-                    "char_count": len(patch),
-                    "line_count": len(patch.splitlines()),
-                    "preview": "\n".join(patch.splitlines()[:MAX_INLINE_PATCH_LINES]),
+                    "preview": MODEL_LIMIT.preview(patch),
                     "patch_paths": [
                         record.get("patch_path")
                         for record in records
@@ -366,7 +390,9 @@ class DiffTool:
     idempotency=IdempotencyPolicy.INHERENT,
     name="diff",
     description="Show persisted file diffs for the current Pygent session or run.",
-    timeout=30,
+    timeout=DEFAULT_OUTPUT_POLICY.query_timeout_seconds,
+    wait_timeout=30,
+    wait_timeout_parameter="timeout",
     resource_key="pygent.v1-diffs",
     required_permissions=("filesystem:read",),
 )
@@ -392,6 +418,8 @@ async def _diff_contract(
         int,
         Field(ge=1, description="Maximum number of persisted diff records to return."),
     ] = 20,
+    is_background: bool = False,
+    timeout: Annotated[float | None, Field(ge=0, allow_inf_nan=False)] = None,
 ) -> dict[str, Any]:
     raise RuntimeError("diff is resolved by the Pygent runtime executor")
 

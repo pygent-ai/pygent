@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import _process as _process_mod
+from ._shell_output import capture_chunk
 
 _STDIN_WRITE_TIMEOUT = 2.0
 # Bounded read chunk for the PTY master; 64 KiB keeps the event-loop callback
@@ -221,10 +222,8 @@ class PtyProcess:
         if self.output_file is None or self._close_requested:
             return
         remaining = self.max_capture_bytes - self.captured
-        saved = data[:remaining]
         try:
-            self.output_file.write(saved)
-            self.captured += len(saved)
+            self.captured += capture_chunk(self.output_file, data, remaining)
             self.last_output_at = time.monotonic()
             self.truncated |= len(data) > remaining
         except OSError as exc:

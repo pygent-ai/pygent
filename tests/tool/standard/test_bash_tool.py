@@ -555,10 +555,11 @@ async def test_bash_bounds_stalled_taskkill_and_releases_transports(
 async def test_bash_drains_output_beyond_capture_limit(tmp_path):
     output = await PythonCommandTools(
         workspace_root=tmp_path, max_capture_bytes=1024
-    ).bash(command="import sys; sys.stdout.write('x' * 1000000)")
+    ).bash(command="import sys; sys.stdout.write('x' * 1000000 + 'latest')")
     exit_code, terminal_output = _parse_result(output)
     assert exit_code == "0"
-    assert terminal_output.startswith("x" * 1024 + "\n[")
+    assert terminal_output.startswith("x" * 1024)
+    assert "latest\n[" in terminal_output
     assert "captured output capped at 1024 bytes" in terminal_output
 
 

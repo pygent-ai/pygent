@@ -8,21 +8,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Annotated, Any, ClassVar, cast
+from typing import Annotated, Any, ClassVar
 
 from pydantic import Field
 
-from pygent.core import (
-    JsonValue,
-    active_infrastructure,
-    current_infrastructure,
-    thaw_json,
-)
-from pygent.core._tool_values import (
-    ToolResult,
-    ToolTask,
-    _tool_result_content_to_value,
-)
 from pygent.tool.executors import ToolEventEmitter, ToolTaskManager
 from pygent.tool.functional import tool
 from pygent.tool.task_handle import ToolTaskHandle
@@ -194,7 +183,7 @@ class BashTools(NativeShellTools):
         description: str | None = None,
         is_background: bool = False,
         timeout: Annotated[float | None, Field(ge=0, allow_inf_nan=False)] = None,
-    ) -> str | ToolTaskHandle:
+    ) -> str | dict[str, Any] | ToolTaskHandle:
         """Run one bash command in the configured workspace.
 
         Args:
@@ -224,43 +213,6 @@ class BashTools(NativeShellTools):
             self.tool_task_stop,
             wait_timeouts={"bash": self.timeout},
         )
-
-    def _control_manager(self) -> ToolTaskManager:
-        if active_infrastructure() is not None:
-            manager = current_infrastructure().resolve_tool_task_manager()
-            if manager is not None:
-                return cast(ToolTaskManager, manager)
-        return self.task_manager
-
-    @tool(
-        tool_id="standard.shell.task_get",
-        version="3.0.0",
-        side_effect=ToolSideEffect.READ,
-        task_control=True,
-    )
-    async def tool_task_get(self, task_id: str) -> dict[str, Any]:
-        """Get a task snapshot, captured output and any final result without waiting."""
-        manager = self._control_manager()
-        result = await manager.get_result(task_id)
-        task = result.task if result is not None else await manager.get_task(task_id)
-        return {
-            "task": _task_json(task),
-            "output": thaw_json(await manager.get_output(task_id)),
-            "result": _result_json(result),
-        }
-
-    @tool(
-        tool_id="standard.shell.task_stop",
-        version="3.0.0",
-        side_effect=ToolSideEffect.WRITE,
-        idempotency=IdempotencyPolicy.INHERENT,
-        task_control=True,
-    )
-    async def tool_task_stop(self, task_id: str) -> dict[str, Any]:
-        """Request task cancellation; the returned snapshot records confirmed state."""
-        requested = await self._control_manager().cancel(task_id)
-        snapshot = await self.tool_task_get(task_id)
-        return {"cancel_requested": requested, **snapshot}
 
     def _resolve_working_directory(self, working_directory: str | None) -> str:
         return resolve_workspace_directory(working_directory, self.path_context)
@@ -520,42 +472,5 @@ class BashTools(NativeShellTools):
         except Exception:  # noqa: BLE001
             return {}
         return result
-
-def _task_json(task: ToolTask | None) -> dict[str, Any] | None:
-    if task is None:
-        return None
-    return {
-        "task_id": task.task_id,
-        "call_id": task.call_id,
-        "tool_id": task.tool_id,
-        "version": task.version,
-        "state": task.state.value,
-        "job_id": task.job_id,
-        "metadata": thaw_json(cast(JsonValue, task.metadata)),
-    }
-
-
-def _result_json(result: ToolResult | None) -> dict[str, Any] | None:
-    if result is None:
-        return None
-    return {
-        "call_id": result.call_id,
-        "name": result.name,
-        "status": result.status,
-        "task": _task_json(result.task),
-        "output": thaw_json(result.output),
-        "content": [
-            _tool_result_content_to_value(item) for item in result.content
-        ],
-        "error": result.error,
-        "error_kind": result.error_kind,
-        "error_code": result.error_code,
-        "retryable": result.retryable,
-        "side_effect_committed": result.side_effect_committed,
-        "tool_id": result.tool_id,
-        "tool_version": result.tool_version,
-        "missing_capabilities": list(result.missing_capabilities),
-    }
-
 
 __all__ = ["BashTools", "bash_shell_identity"]

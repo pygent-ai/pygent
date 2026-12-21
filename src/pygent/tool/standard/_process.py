@@ -18,114 +18,14 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
 
-from ._encoding import code_page_candidates, unique_encodings
+from ._shell_decode import MAX_OUTPUT_BYTES, decode_output
+from ._shell_output import ShellOutput, capture_chunk
 
-MAX_OUTPUT_BYTES = 512 * 1024
 MAX_FULL_OUTPUT_BYTES = 16 * 1024 * 1024
 PROCESS_KILL_GRACE_SECONDS = 1.0
 PROCESS_CLEANUP_SECONDS = 2.0
 OUTPUT_COPY_CHUNK_BYTES = 1024 * 1024
 STDIN_WRITE_TIMEOUT_SECONDS = 2.0
-
-
-def _looks_like_utf16(data: bytes) -> bool:
-    if not data:
-        return False
-    sample = data[:256]
-    return sample.count(b"\x00") >= max(2, len(sample) // 5)
-
-
-def _guess_utf16_encoding(data: bytes) -> str | None:
-    if data.startswith(b"\xff\xfe"):
-        return "utf-16-le"
-    if data.startswith(b"\xfe\xff"):
-        return "utf-16-be"
-    sample = data[:256]
-    if len(sample) < 4:
-        return None
-    even_nulls = sample[0::2].count(0)
-    odd_nulls = sample[1::2].count(0)
-    threshold = max(2, len(sample) // 20)
-    if odd_nulls >= threshold and odd_nulls > even_nulls * 2:
-        return "utf-16-le"
-    if even_nulls >= threshold and even_nulls > odd_nulls * 2:
-        return "utf-16-be"
-    return None
-
-
-def _decode_mixed_utf16_prefix(data: bytes) -> str | None:
-    encoding = _guess_utf16_encoding(data)
-    if encoding not in {"utf-16-le", "utf-16-be"}:
-        return None
-    newline = b"\n\x00" if encoding == "utf-16-le" else b"\x00\n"
-    search_from = 0
-    while True:
-        newline_at = data.find(newline, search_from)
-        if newline_at < 0:
-            return None
-        prefix_end = newline_at + len(newline)
-        suffix = data[prefix_end:]
-        if not suffix:
-            return None
-        if _guess_utf16_encoding(suffix) or _looks_like_utf16(suffix):
-            search_from = prefix_end
-            continue
-        prefix = data[:prefix_end]
-        try:
-            decoded_prefix = prefix.decode(encoding, errors="strict")
-        except UnicodeDecodeError:
-            decoded_prefix = prefix.decode(encoding, errors="replace")
-        return decoded_prefix + decode_output(suffix, max_bytes=len(suffix))
-
-
-def decode_output(data: bytes, max_bytes: int = MAX_OUTPUT_BYTES) -> str:
-    """Decode bounded shell output, tolerating UTF-16 and host code pages."""
-
-    if not data:
-        return ""
-    data = data[:max_bytes]
-    mixed_output = _decode_mixed_utf16_prefix(data)
-    if mixed_output is not None:
-        return mixed_output
-    guessed_utf16 = _guess_utf16_encoding(data)
-    utf16_candidates: list[str | None] = []
-    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
-        utf16_candidates = ["utf-16", guessed_utf16]
-    elif guessed_utf16:
-        utf16_candidates = [guessed_utf16]
-    elif _looks_like_utf16(data):
-        utf16_candidates = ["utf-16", "utf-16-le", "utf-16-be"]
-    for encoding in unique_encodings(
-        *utf16_candidates,
-        *code_page_candidates(),
-    ):
-        candidate = data
-        if (
-            encoding.lower().replace("_", "-").startswith("utf-16")
-            and len(candidate) % 2
-        ):
-            candidate = candidate[:-1]
-        try:
-            return candidate.decode(encoding, errors="strict")
-        except UnicodeDecodeError as exc:
-            normalized = encoding.lower().replace("_", "-")
-            if (
-                normalized in {"utf-8", "utf-8-sig"}
-                and exc.reason == "unexpected end of data"
-                and exc.start >= len(candidate) - 4
-            ):
-                return candidate.decode(encoding, errors="replace")
-        except LookupError:
-            continue
-    return data.decode("utf-8", errors="replace")
-
-
-def read_limited_output(
-    output_file: Any, max_bytes: int = MAX_OUTPUT_BYTES
-) -> tuple[bytes, bool]:
-    output_file.seek(0)
-    data = output_file.read(max_bytes + 1)
-    return data[:max_bytes], len(data) > max_bytes
 
 
 def save_full_output(
@@ -171,7 +71,7 @@ def format_result(
             "process cleanup incomplete; output capture closed; descendants may still be running"
         )
     if truncated:
-        notices.append(f"output truncated to the first {max_output_bytes} bytes")
+        notices.append(f"output truncated to {max_output_bytes} bytes")
         if full_output_path:
             notices.append(f"full output saved to: {full_output_path}")
         elif full_output_error:
@@ -264,9 +164,7 @@ class ShellProcess(asyncio.SubprocessProtocol):
             return
         remaining = self.max_capture_bytes - self.captured
         try:
-            saved = data[:remaining]
-            self.output_file.write(saved)
-            self.captured += len(saved)
+            self.captured += capture_chunk(self.output_file, data, remaining)
             self.last_output_at = time.monotonic()
             self.truncated |= len(data) > remaining
         except OSError as exc:
@@ -399,7 +297,11 @@ async def run_shell_command(
     from pygent.tool.executors import ToolExecutionError, current_tool_execution
 
     context = current_tool_execution()
+    capture = ShellOutput(output_file, cwd, max_output_bytes, max_capture_bytes, output_prefix)
+    process.output_file = capture
+    capture.open_log()
     published_bytes = -1
+    log_exposed = False
     cancelled = False
     try:
         try:
@@ -421,15 +323,14 @@ async def run_shell_command(
         while not process.outcome_ready.done():
             done, _ = await asyncio.wait({process.outcome_ready}, timeout=0.05)
             if (
-                context is not None
+                not done
+                and context is not None
                 and context.publish_output is not None
-                and process.captured != published_bytes
+                and capture.received != published_bytes
             ):
-                position = output_file.tell()
-                data, _ = read_limited_output(output_file, max_output_bytes)
-                output_file.seek(position)
-                await context.publish_output(decode_output(data, max_output_bytes))
-                published_bytes = process.captured
+                published_bytes = capture.received
+                log_exposed = True
+                await context.publish_output(capture.snapshot())
             if done:
                 break
     except asyncio.CancelledError:
@@ -449,20 +350,20 @@ async def run_shell_command(
                 if cleanup.cancelled():
                     raise
                 cancelled = True
+        capture.finish(discard_log=not (capture.store or cancelled or log_exposed))
         if cancelled:
             if context is not None and context.publish_output is not None:
-                data, _ = read_limited_output(output_file, max_output_bytes)
-                await context.publish_output(decode_output(data, max_output_bytes))
+                await context.publish_output(capture.snapshot())
             raise asyncio.CancelledError
 
     if process.error is not None:
         raise process.error
     transport = process.transport
     output_file.flush()
-    data, truncated = read_limited_output(output_file, max_output_bytes)
+    text, truncated = capture.project(max_output_bytes)
     full_path = None
     full_error = None
-    if truncated:
+    if truncated and not capture.store:
         full_path, full_error = save_full_output(
             output_file,
             cwd,
@@ -473,7 +374,7 @@ async def run_shell_command(
     exit_code: int | str = returncode if returncode is not None else -1
     formatted = format_result(
         exit_code,
-        decode_output(data, max_output_bytes),
+        text,
         max_output_bytes=max_output_bytes,
         max_capture_bytes=max_capture_bytes,
         truncated=truncated,
@@ -482,7 +383,9 @@ async def run_shell_command(
         capture_truncated=process.truncated,
         cleanup_complete=cleanup_complete,
     )
-    if context is not None and context.publish_output is not None:
+    if capture.store:
+        formatted = capture.final_text(formatted, exit_code)
+    if not capture.store and context is not None and context.publish_output is not None:
         await context.publish_output(formatted)
     return formatted
 
@@ -496,7 +399,6 @@ __all__ = [
     "ShellProcess",
     "decode_output",
     "format_result",
-    "read_limited_output",
     "run_shell_command",
     "save_full_output",
     "terminate_windows_process_tree",
