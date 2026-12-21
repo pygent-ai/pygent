@@ -126,10 +126,8 @@ class ShellOutput:
         except OSError as exc:
             self.error = str(exc)
 
-    def project(self, limit, *, tail_only=False):
-        limit = min(limit, self.limit)
+    def _recent(self, limit: int) -> tuple[bytes, bytes]:
         visible = self.screen.visible(self.decoder.partial()).encode()
-        truncated = self.committed + len(visible) > limit
         parts = [visible]
         size = len(visible)
         for part in reversed(self.tail):
@@ -137,22 +135,39 @@ class ShellOutput:
                 break
             parts.append(part)
             size += len(part)
-        data = b"".join(reversed(parts))
+        return visible, b"".join(reversed(parts))[-limit:]
+
+    def window(self, limit: int) -> tuple[int, str]:
+        """Return a UTF-8-aligned window and its rendered byte offset."""
+        visible, recent = self._recent(min(limit, self.limit))
+        text = recent.decode("utf8", "ignore")
+        return self.committed + len(visible) - len(text.encode()), text
+
+    def project(self, limit, *, tail_only=False):
+        limit = min(limit, self.limit)
+        visible, data = self._recent(limit)
+        truncated = self.committed + len(visible) > limit
         if truncated and not tail_only and limit >= 16:
             head = (bytes(self.head[: limit // 4]) + visible)[: limit // 4].decode(
                 "utf8", "ignore"
             )
             end = data[-(limit - limit // 4 - 7) :].decode("utf8", "ignore")
             return head + "\n[...]\n" + end, True
-        return data[-limit:].decode("utf8", "ignore"), truncated
+        return data.decode("utf8", "ignore"), truncated
 
-    def snapshot(self):
+    def snapshot(self, *, cleanup_complete: bool | None = None):
         limit = self._store.policy.snapshot_bytes if self._store.policy else 4096
         self.flush_log()
-        text, _ = self.project(min(limit, self.limit), tail_only=True)
+        text, truncated = self.project(min(limit, self.limit), tail_only=True)
         if self.store:
             return {
                 "tail": self.store.redact(text),
+                "tail_truncated": truncated,
+                **(
+                    {"cleanup_complete": cleanup_complete}
+                    if cleanup_complete is not None
+                    else {}
+                ),
                 "output_path": self.path,
                 "total_bytes": self.received,
                 "elapsed_seconds": round(time.monotonic() - self.started, 3),
@@ -163,17 +178,21 @@ class ShellOutput:
             }
         return text + (f"\n[output log: {self.path}]" if self.path else "")
 
-    def final_text(self, formatted: str, exit_code: int | str) -> str:
-        """Attach one trusted log reference after transport shutdown."""
+    def final_text(
+        self, formatted: str, exit_code: int | str, *, truncated: bool
+    ) -> str:
+        """Retain structured log details for managed runs and inline them otherwise."""
         if self.store:
             self.store.metadata.update(
                 output_path=self.path,
                 total_bytes=self.received,
                 capture_truncated=self.received > self.capacity,
                 log_truncated=self.log_capped,
+                output_truncated=truncated,
                 exit_code=exit_code,
                 log_error=self.error,
             )
+            return formatted
         if self.path:
             formatted += f"\n[output log: {self.path}]"
         if self.log_capped:

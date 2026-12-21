@@ -19,7 +19,7 @@ from pygent.tool.output import (
 from .deployment import WorkspaceToolExecutor
 
 SPOOLED_TEXT_TOOL_NAMES = frozenset(
-    {"bash", "powershell", "zsh", "terminal", "grep", "glob"}
+    {"bash", "powershell", "zsh", "terminal", "grep", "glob", "web_fetch", "diff"}
 )
 
 
@@ -61,6 +61,17 @@ class OutputExecutor(WorkspaceToolExecutor):
                 await asyncio.to_thread(store.prune)
 
 
+def log_notices(metadata: dict[str, Any], *, show_path: bool) -> list[str]:
+    notices = []
+    if metadata.get("log_truncated"):
+        notices.append("[Log truncated.]")
+    if error := metadata.get("log_error"):
+        notices.append(f"[Log unavailable: {error}]")
+    elif show_path and metadata.get("output_path"):
+        notices.append(f"[output log: {metadata['output_path']}]")
+    return notices
+
+
 def project_tool_output(
     *,
     tool_name: str,
@@ -72,16 +83,23 @@ def project_tool_output(
     if tool_name not in SPOOLED_TEXT_TOOL_NAMES or not isinstance(result, str):
         return result
     result = store.redact(result)
+    metadata = store.metadata
+    notices = log_notices(
+        metadata,
+        show_path=bool(
+            metadata.get("output_truncated") or metadata.get("log_truncated")
+        ),
+    )
+    complete = "\n".join([result, *notices]) if notices else result
     if tool_name == "bash":
         command = args.get("command")
         if isinstance(command, str) and _bash_command_matches_allowlist(
             command, bash_full_output_allowlist
         ):
-            return result
-    if MODEL_LIMIT.fits(result):
-        return result
+            return complete
+    if MODEL_LIMIT.fits(complete):
+        return complete
 
-    metadata = store.metadata
     if metadata.get("output_path"):
         return {
             **metadata,
@@ -97,9 +115,11 @@ def project_tool_output(
         return {
             "truncated": True,
             "preview": MODEL_PREVIEW.preview(result),
+            **metadata,
             "error": "Could not persist tool output",
         }
-    preview = MODEL_PREVIEW.preview(result, tail=tool_name not in {"grep", "glob"})
+    head_only = tool_name in {"grep", "glob", "web_fetch", "diff"}
+    preview = MODEL_PREVIEW.preview(result, tail=not head_only)
     return {
         **metadata,
         "preview_truncated": True,
@@ -111,12 +131,16 @@ def project_tool_output(
         "preview_line_count": len(preview.splitlines()),
         "preview": preview,
         "full_output_path": str(output_path.resolve()),
-        "next_step": (
-            f"Captured {tool_name} output is available at full_output_path. "
-            "Use the read tool with file_path=full_output_path and offset/limit "
-            "to inspect additional chunks only if needed."
-        ),
+        "next_offset": _next_offset(result, preview) if head_only else None,
     }
+
+
+def _next_offset(text: str, preview: str) -> int | None:
+    # read uses one-based lines. Never skip a partially shown line.
+    shown = preview.splitlines()
+    if not shown:
+        return None
+    return len(shown) + int(shown[-1] == text.splitlines()[len(shown) - 1])
 
 
 def _bash_command_matches_allowlist(command: str, allowlist: list[str]) -> bool:

@@ -113,12 +113,31 @@ class TerminalSession:
     final_output: str | None = None
     publish_output: Any = None
     published_bytes: int = 0
+    window_start: int = 0
+    reported_window: bytes = b""
     input_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     def tail(self, limit: int = _TERMINAL_WINDOW_BYTES) -> str:
         """Return the newest bounded window of session output."""
 
         return self.output_file.project(limit, tail_only=True)[0]
+
+    def take_output(self) -> tuple[str, bool]:
+        """Consume the visible change since the preceding serialized input."""
+        start, text = self.output_file.window(_TERMINAL_WINDOW_BYTES)
+        shift = start - self.window_start
+        previous = self.reported_window
+        self.window_start, self.reported_window = start, text.encode()
+        if 0 <= shift <= len(previous):
+            # Align by rendered position, even when identical lines roll off.
+            overlap = previous[shift:].decode("utf8", "ignore")
+            if self.output_file.store:
+                redact = self.output_file.store.redact
+                text, overlap = redact(text), redact(overlap)
+            if text.startswith(overlap):
+                return text[len(overlap):], False
+        # Cursor movement may rewrite a line previously seen by the model.
+        return text, start > 0
 
     async def write(self, payload: bytes) -> bool:
         if self.closed:
@@ -143,7 +162,9 @@ class TerminalSession:
                 capture_truncated=self.process.truncated,
                 cleanup_complete=cleanup_complete,
             )
-            self.final_output = self.output_file.final_text(self.final_output, exit_code)
+            self.final_output = self.output_file.final_text(
+                self.final_output, exit_code, truncated=truncated
+            )
         return self.final_output
 
     def release(self) -> None:
@@ -491,10 +512,12 @@ class TerminalTools(NativeShellTools):
                 )
             await self._await_new_output(session, before)
             await self._publish(session)
-            # The session may end while this call observes it; the frozen final
-            # projection is then the only safe output source (the capture file
-            # is already closed by finalize).
-            output = session.final_output if session.closed else session.tail()
+            # project() reads the in-memory screen even after the stream closes.
+            if current_tool_execution() is not None:
+                output, truncated = session.take_output()
+            else:
+                output = session.final_output if session.closed else session.tail()
+                truncated = False
             return {
                 "task_id": task_id,
                 "written": True,
@@ -505,6 +528,7 @@ class TerminalTools(NativeShellTools):
                 "state": "closed" if session.closed else "running",
                 "backend": session.backend,
                 "output": output,
+                **({"window_truncated": True} if truncated else {}),
                 "observation": {
                     # Seconds since the transport last captured output bytes:
                     # output observation, not execution readiness (proposal
@@ -757,19 +781,27 @@ class TerminalTools(NativeShellTools):
                     if cleanup.cancelled():
                         raise
                     cancelled = True
-            await self._publish(session)
             self.session_store.release(session.task_id)
             final = session.close(cleanup_complete=cleanup_complete)
+            await self._publish(
+                session, cleanup_complete=cleanup_complete if cancelled else None
+            )
         if cancelled:
             raise asyncio.CancelledError
         return final
 
-    async def _publish(self, session: TerminalSession) -> None:
+    async def _publish(
+        self, session: TerminalSession, *, cleanup_complete: bool | None = None
+    ) -> None:
         publish_output = session.publish_output
-        if publish_output is None or session.output_file.received == session.published_bytes:
+        if publish_output is None or (
+            cleanup_complete is None and session.output_file.received == session.published_bytes
+        ):
             return
         version = session.output_file.received
-        await publish_output(session.output_file.snapshot())
+        await publish_output(
+            session.output_file.snapshot(cleanup_complete=cleanup_complete)
+        )
         session.published_bytes = version
 
     def _process_kwargs(self, cwd: str, output: Any = None) -> dict[str, Any]:

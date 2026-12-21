@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any, Literal
 
 from pygent.agent.pygent_v1.core.io import plain_data
-from pygent.agent.pygent_v1.core.redaction import redact_secrets
 from pygent.agent.pygent_v1.tracing import (
     DiffRecorder,
     EventStore,
@@ -18,15 +17,8 @@ from pygent.agent.pygent_v1.tracing import (
 )
 from pygent.runtime.codec import tool_task_to_dict
 from pygent.tool import ToolResult as PygentToolResult
-from pygent.tool.output import (
-    DEFAULT_OUTPUT_POLICY,
-    MODEL_LIMIT,
-    OutputPolicy,
-    OutputStore,
-)
 
 from .file_effect_models import DeferredFileEffectJob, FileEffect, FileSnapshot
-from .output import project_tool_output
 
 
 class SnapshotBudgetExceeded(RuntimeError):
@@ -466,13 +458,9 @@ class ToolObserver:
         track_file_effects: bool = False,
         defer_file_effects: bool = False,
         allow_read_outside_workspace: bool = True,
-        bash_full_output_allowlist: list[str] | None = None,
-        output_policy: OutputPolicy = DEFAULT_OUTPUT_POLICY,
         root_ignored_dirs: Iterable[str] = (),
     ):
         self.store = store
-        self.output_policy = output_policy
-        self.bash_full_output_allowlist = list(bash_full_output_allowlist or [])
         self.defer_file_effects = defer_file_effects
         if track_file_effects and workspace_root is None:
             raise ValueError("workspace_root is required when track_file_effects=True")
@@ -539,12 +527,12 @@ class ToolObserver:
                 "tool_call_id": call_id,
                 "status": "running",
                 "framework_status": "detached",
-                "result": self._model_output(name, args, result.output),
+                "result": plain_data(result.output),
                 "task": tool_task_to_dict(result.task),
                 "next_action": "Use tool_task_get(task_id) to read output or tool_task_stop(task_id) to request cancellation.",
             }
         elif result.status == "succeeded":
-            value = self._model_output(name, args, result.output)
+            value = plain_data(result.output)
             payload = {"tool_call_id": call_id, "status": "success", "result": value}
         else:
             payload = {
@@ -562,35 +550,12 @@ class ToolObserver:
             }
         payload["model_tool_call_id"] = result.call_id
         if result.status not in {"succeeded", "detached"} and result.output is not None:
-            payload["result"] = self._model_output(name, args, result.output)
+            payload["result"] = plain_data(result.output)
         if audit_call_id is not None:
             payload["task"] = tool_task_to_dict(result.task)
             payload["framework_status"] = result.status
         self.store.append("tool.result", actor="tool", payload=payload, turn_id=turn_id)
         return payload, deferred_job
-
-    def _model_output(self, name: str, args: dict[str, Any], output: Any) -> Any:
-        # Current executors already project before persisting. Bound old task
-        # records and custom executors that still return long strings.
-        def legacy_preview(tool: str, value: Any) -> Any:
-            if not isinstance(value, str) or MODEL_LIMIT.fits(value):
-                return value
-            store = OutputStore(self.store.run_dir / "tool_outputs", redact_secrets, self.output_policy)
-            return project_tool_output(
-                tool_name=tool, args=args, result=value, store=store,
-                bash_full_output_allowlist=self.bash_full_output_allowlist,
-            )
-
-        value = plain_data(output)
-        if name not in {"tool_task_get", "tool_task_stop"} or not isinstance(value, dict):
-            return legacy_preview(name, value)
-        final = value.get("result")
-        if isinstance(final, dict) and final.get("output") is not None:
-            final["output"] = legacy_preview(final.get("name", ""), final["output"])
-            value["output"] = None
-        elif isinstance(value.get("output"), str):
-            value["output"] = legacy_preview("bash", value["output"])
-        return value
 
     def _deferred_file_effect_job(
         self,

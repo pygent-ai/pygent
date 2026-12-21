@@ -212,3 +212,32 @@ def test_malformed_escape_boundaries(tmp_path):
     capture.finish()
     assert capture.project(256)[0] == "final\n"
     capture.close()
+
+def test_terminal_window_tracks_repeated_lines_and_rewrites(tmp_path):
+    from pygent.tool.standard import TerminalSession
+
+    capture = ShellOutput(io.BytesIO(), tmp_path, 10, 512, "test")
+    session = TerminalSession("id", None, None, capture, str(tmp_path))
+    capture.feed(b"same\nsame\n")
+    assert session.take_output() == ("same\nsame\n", False)
+    assert session.take_output() == ("", False)
+    capture.feed(b"same\n")
+    assert session.take_output() == ("same\n", False)
+    capture.feed(b"10%\r50%")
+    assert session.take_output() == ("50%", False)
+    capture.feed(b"\r90%")
+    text, truncated = session.take_output()
+    assert text.endswith("90%") and "50%" not in text and truncated
+    capture.close()
+
+
+def test_terminal_window_handles_multibyte_boundaries(tmp_path):
+    from pygent.tool.standard import TerminalSession
+
+    capture = ShellOutput(io.BytesIO(), tmp_path, 8, 512, "test")
+    session = TerminalSession("id", None, None, capture, str(tmp_path))
+    capture.feed("ab\n\u4e2d\n".encode())
+    assert session.take_output() == ("ab\n\u4e2d\n", False)
+    capture.feed("\u6587\n".encode())
+    assert session.take_output() == ("\u6587\n", False)
+    capture.close()

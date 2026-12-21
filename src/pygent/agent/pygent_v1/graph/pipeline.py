@@ -18,6 +18,7 @@ from pygent.agent.pygent_v1.runtime.file_effects import (
     FILE_EFFECT_TOOL_SPEC,
     DeferredFileEffectBatch,
 )
+from pygent.agent.pygent_v1.runtime.model_output import ModelOutput
 from pygent.agent.pygent_v1.runtime.realtime.envelope import EXCHANGE_MESSAGE_KIND
 from pygent.agent.pygent_v1.runtime.realtime.injection import RealtimeNudgeModule
 from pygent.agent.pygent_v1.runtime.reminders import ReminderService
@@ -47,7 +48,6 @@ from pygent.core import (
 from pygent.llm import ModelCallLayer
 from pygent.runtime.codec import message_from_dict, message_to_dict
 from pygent.tool import (
-    MediaBlock,
     ToolAuthorizationDecision,
     ToolAuthorizationRequest,
     ToolCall,
@@ -58,7 +58,7 @@ from pygent.tool import (
 )
 
 from .common import (
-    _serialize_tool_payload_for_model,
+    _serialize_tool_event,
     _session_dir_for_run,
 )
 from .media_offload import (
@@ -564,9 +564,12 @@ class ToolAuditModule(Module[ToolMessage, ToolMessage]):
                 track_file_effects=True,
                 defer_file_effects=True,
                 allow_read_outside_workspace=self.config.allow_read_outside_workspace,
-                bash_full_output_allowlist=self.config.bash_full_output_allowlist,
-                output_policy=self.config.tool_output,
                 root_ignored_dirs=(self.config.workspace_runtime_dir,),
+            )
+            model_output = ModelOutput(
+                observer.store.run_dir / "tool_outputs",
+                self.config.tool_output,
+                self.config.bash_full_output_allowlist,
             )
             for result in message.results:
                 call = calls.get(result.call_id)
@@ -590,7 +593,7 @@ class ToolAuditModule(Module[ToolMessage, ToolMessage]):
                     kind="pygent.v1.runtime.message",
                     data={
                         "role": "tool",
-                        "content": _serialize_tool_payload_for_model(payload),
+                        "content": _serialize_tool_event(payload),
                         "message_type": "conversation.tool_message",
                         "payload": {
                             "role": "tool",
@@ -600,20 +603,7 @@ class ToolAuditModule(Module[ToolMessage, ToolMessage]):
                         "is_delta": False,
                     },
                 )
-                projected.append(
-                    replace(
-                        result,
-                        # Keep media blocks native; text reads stay on the
-                        # provider's plain output path instead of requiring
-                        # structured tool-result content support.
-                        content=(
-                            ()
-                            if result.name == "read"
-                            and not any(isinstance(block, MediaBlock) for block in result.content)
-                            else result.content
-                        ),
-                    )
-                )
+                projected.append(model_output.project(result, arguments))
             return freeze_json(
                 {
                     "message": message_to_dict(ToolMessage(results=tuple(projected))),

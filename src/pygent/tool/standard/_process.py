@@ -353,7 +353,9 @@ async def run_shell_command(
         capture.finish(discard_log=not (capture.store or cancelled or log_exposed))
         if cancelled:
             if context is not None and context.publish_output is not None:
-                await context.publish_output(capture.snapshot())
+                await context.publish_output(
+                    capture.snapshot(cleanup_complete=cleanup_complete)
+                )
             raise asyncio.CancelledError
 
     if process.error is not None:
@@ -384,7 +386,7 @@ async def run_shell_command(
         cleanup_complete=cleanup_complete,
     )
     if capture.store:
-        formatted = capture.final_text(formatted, exit_code)
+        formatted = capture.final_text(formatted, exit_code, truncated=truncated)
     if not capture.store and context is not None and context.publish_output is not None:
         await context.publish_output(formatted)
     return formatted

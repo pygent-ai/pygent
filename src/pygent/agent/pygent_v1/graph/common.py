@@ -26,7 +26,7 @@ def _to_pygent_message(message: dict[str, Any]) -> PygentMessage | None:
     return message_from_dict(message)
 
 
-def _serialize_tool_payload_for_model(payload: dict[str, Any]) -> str:
+def _serialize_tool_event(payload: dict[str, Any]) -> str:
     ordered = {
         "status": payload.get("status"),
         "result": payload.get("result"),

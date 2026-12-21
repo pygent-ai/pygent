@@ -304,7 +304,8 @@ class DiffTool:
                 break
 
         if format == "json":
-            return {"scope": scope, "count": len(records), "diffs": records}
+            # Detached task queries have no access to the initiating arguments.
+            return {"format": format, "scope": scope, "count": len(records), "diffs": records}
         if format == "patch":
             return self._patch_result(scope, records, stop)
         return {
