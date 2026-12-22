@@ -648,11 +648,12 @@ files = FileTools(
 read_tools = ToolKit(files.read)
 ```
 
-`read(file_path, limit=None, offset=None, pages=None)` 根据解析后的文件类型选择读取策略。
-相对路径从 `workspace_root` 解析，默认拒绝 workspace 外路径。文本支持 `limit`/`offset`，
-PDF 未传 `pages` 时提取文本；显式传入单页或连续页范围（如 `2` 或 `2-5`）时，将所选
-页面渲染成 PNG，按页码顺序直接交给视觉模型。PNG、JPEG、GIF、WebP 和 MP4 同样成为
-模型可见媒体；媒体读取拒绝文本范围参数。图片先验证实际格式、尺寸、像素数和动画状态。
+`read(file_path, limit=None, offset=None, pages=None, page=None)` 根据文件类型选择读取策略。
+相对路径从 `workspace_root` 解析，默认拒绝 workspace 外路径。参数类型由工具 Schema 校验。
+文本只使用 `limit` 和 `offset`。PNG、JPEG、GIF、WebP 和 MP4 忽略分页参数，直接返回媒体块。
+PDF 默认提取文本。选择单页用 `page=2` 或 `pages="2"`，连续页用 `pages="2-5"`。
+PDF 的两种选页参数互斥。选页后忽略行范围，按页码顺序返回渲染后的 PNG。
+图片先验证实际格式、尺寸、像素数和动画状态。
 满足模型输出边界的小图保持原字节；超出 2048 px 长边、3,500,000 字节输出预算或带 EXIF
 方向的图片会纠正方向、等比缩放并受控重编码。动态 GIF 被明确拒绝。PDF 渲染页复用同一
 图片管线。视频转码码率上限由 `max_video_bit_rate` 约束；若按最低码率推算仍无法装入
@@ -908,7 +909,7 @@ async with bound_tools.stream(ai_message, context) as stream:
 达到字节预算时优先保留完整行，并在结果中提示 `continue with offset=N`。
 如果首个目标行本身超过预算，会返回该行的 UTF-8 完整字符前缀，并明确提示
 行偏移不能读取该行余下内容，需要使用支持字节范围的工具。显式 `limit` 已满足或
-文件已读完时不追加大小截断提示。PDF 不传 `pages` 时提取文本；传入 `pages` 时返回所选
-页面的渲染图片，而不是文本。
+文件已读完时不追加大小截断提示。PDF 文本提取最多读取前 20 页，沿用相同的行范围和字节预算。
+不指定行范围时保留原有的无行号格式。指定 `offset` 或 `limit` 后，页标题和页间空行也计入行号。
 
 Bash 的等待优先级为：调用 `timeout` > 装配配置 > 默认 600 秒。`timeout=0` 立即返回任务引用，`is_background=True` 同样立即返回；负数、非有限数和非数字被拒绝。覆盖值不修改装配配置，direct 和 managed 共用同一解析规则；该值不授予 detach 权限，也不延长 Runtime 的执行预算。`ToolSpec.wait_timeout_parameter="timeout"` 显式声明覆盖来源，不改变其他工具同名参数的含义。

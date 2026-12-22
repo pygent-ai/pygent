@@ -18,7 +18,7 @@ from collections.abc import Callable, Coroutine, Iterator
 from contextlib import suppress
 from dataclasses import dataclass
 from fractions import Fraction
-from io import BytesIO, TextIOWrapper
+from io import BytesIO, StringIO, TextIOWrapper
 from itertools import islice
 from math import ceil, sqrt
 from pathlib import Path, PurePosixPath
@@ -45,6 +45,7 @@ from ._file_services import (
     FileIOService,
     FileSearchService,
     NotebookService,
+    ReadRequest,
 )
 from ._paths import (
     ToolPathContext,
@@ -145,9 +146,9 @@ _DEFAULT_COLLAPSED_PROBE_SECONDS = 1.5
 _COLLAPSED_NOTICE_ENTRIES = 5
 _READ_TOOL_DESCRIPTION = (
     "Read text, PDF, image, or video content from a workspace file. "
-    "PDF files return extracted text by default; when pages is provided, the "
-    "selected PDF pages are rendered as images for direct model inspection. "
-    "Images and videos are returned as bounded inline multimodal content. "
+    "Use offset and limit for text lines, including extracted PDF text. "
+    "Use page for one PDF page or pages for a range. Selected pages are rendered as images. "
+    "Images and videos ignore pagination and return bounded inline multimodal content. "
     "Images are safely resized and re-encoded when needed. Videos are inspected "
     "and normalized when PyAV or FFmpeg is available; otherwise eligible files are "
     "returned unchanged."
@@ -1202,26 +1203,35 @@ def _replace_with_line_endings(
     return "".join(pieces), report
 
 
-def _read_text_range(
-    stream: TextIO, offset: int | None, limit: int | None, max_bytes: int
-) -> str:
-    start_line = offset or 1
-    # Bound each read even when a skipped line is much larger than the page.
-    for _ in range(start_line - 1):
-        while True:
-            chunk = stream.readline(64 * 1024)
-            if not chunk:
-                return ""
-            if chunk.endswith("\n"):
-                break
+def _file_lines(stream: TextIO, max_bytes: int) -> Iterator[str]:
+    """Keep enough of a line to detect overflow, draining skipped lines in chunks."""
+    while line := stream.readline(max_bytes + 1):
+        yield line
+        while not line.endswith("\n"):
+            line = stream.readline(64 * 1024)
+            if not line:
+                return
 
+
+def _read_text_range(
+    lines: Iterator[str],
+    *,
+    offset: int | None,
+    limit: int | None,
+    max_bytes: int,
+    numbered: bool = True,
+) -> str:
+    if offset is not None and offset < 1:
+        _fail("offset must be a positive line number", "invalid_read_options")
+    if limit is not None and limit < 1:
+        _fail("limit must be a positive line count", "invalid_read_options")
+    start_line = offset if offset is not None else 1
     output: list[str] = []
     used = 0
-    line_number = start_line
-    while limit is None or line_number - start_line < limit:
-        line = stream.readline(max_bytes + 1)
-        if not line:
-            break
+    for line_number, line in enumerate(lines, 1):
+        if line_number < start_line:
+            continue
+        label = f"{line_number}|" if numbered else ""
         encoded = line.encode("utf-8")
         if len(encoded) > max_bytes - used:
             if output:
@@ -1231,24 +1241,26 @@ def _read_text_range(
                 )
             else:
                 prefix = encoded[:max_bytes].decode("utf-8", errors="ignore")
-                output.append(f"{line_number}|{prefix}")
+                output.append(label + prefix)
                 output.append(
                     f"\n[read truncated to {max_bytes} bytes within line {line_number}; "
                     "line-based offset cannot retrieve the remainder of this line. "
                     "Use a tool supporting byte ranges to read the full line.]"
                 )
             break
-        output.append(f"{line_number}|{line}")
+        output.append(label + line)
         used += len(encoded)
-        line_number += 1
+        if limit is not None and line_number - start_line + 1 >= limit:
+            break
     return "".join(output)
 
 
-def _parse_pdf_page_range(pages: str | None, total_pages: int) -> list[int]:
+_MAX_PDF_PAGES = 20
+
+
+def _parse_pdf_page_range(pages: str, total_pages: int) -> list[int]:
     if total_pages <= 0:
         return []
-    if pages is None:
-        return list(range(min(total_pages, 20)))
     page_spec = pages.strip()
     if not page_spec:
         _fail("pages must not be empty", "invalid_page_range")
@@ -1262,25 +1274,27 @@ def _parse_pdf_page_range(pages: str | None, total_pages: int) -> list[int]:
         _fail("pages must be a page number or range such as 1-5", "invalid_page_range")
     if start_page < 1 or end_page < start_page:
         _fail("PDF page ranges are one-based and increasing", "invalid_page_range")
-    if end_page - start_page + 1 > 20:
-        _fail("PDF reads are limited to 20 pages", "page_limit_exceeded")
+    if end_page - start_page + 1 > _MAX_PDF_PAGES:
+        _fail(f"PDF reads are limited to {_MAX_PDF_PAGES} pages", "page_limit_exceeded")
     if start_page > total_pages:
         _fail(f"start page exceeds PDF page count {total_pages}", "page_out_of_range")
     return list(range(start_page - 1, min(end_page, total_pages)))
 
 
-def _read_pdf_text(path: Path, pages: str | None) -> str:
+def _pdf_lines(path: Path) -> Iterator[str]:
+    """Extract pages on demand. Headers and separators count as text lines."""
     from pypdf import PdfReader
 
     try:
         reader = PdfReader(str(path))
-        output = []
-        for page_index in _parse_pdf_page_range(pages, len(reader.pages)):
-            text = reader.pages[page_index].extract_text() or ""
-            output.append(f"--- page {page_index + 1} ---\n{text}".rstrip())
-        return "\n\n".join(output)
-    except ToolExecutionError:
-        raise
+        count = min(len(reader.pages), _MAX_PDF_PAGES)
+        for index in range(count):
+            text = (reader.pages[index].extract_text() or "").rstrip()
+            header = f"--- page {index + 1} ---"
+            page = f"{header}\n{text}" if text else header
+            if index + 1 < count:
+                page += "\n\n"
+            yield from StringIO(page, newline=None)
     except Exception as exc:
         raise ToolExecutionError(
             "PDF extraction failed",
@@ -2008,7 +2022,7 @@ class FileTools:
         self.collapsed_probe_seconds = collapsed_probe_seconds
         self._mutation_locks = tuple(threading.Lock() for _ in range(64))
         self._io_service = FileIOService(
-            lambda *args: self._read(*args),
+            self._read,
             lambda *args: self._write(*args),
             lambda *args: self._edit(*args),
         )
@@ -2041,7 +2055,7 @@ class FileTools:
 
     @tool(
         tool_id="standard.files.read",
-        version="3.3.0",
+        version="3.4.0",
         description=_READ_TOOL_DESCRIPTION,
         side_effect=ToolSideEffect.READ,
         timeout=30,
@@ -2058,10 +2072,16 @@ class FileTools:
             ),
         ],
         limit: Annotated[
-            int | None, Field(gt=0, description="Maximum number of text lines to return.")
+            int | None,
+            Field(
+                description="Positive maximum line count for text and extracted PDF text."
+            ),
         ] = None,
         offset: Annotated[
-            int | None, Field(gt=0, description="Starting text line, numbered from 1.")
+            int | None,
+            Field(
+                description="Starting line for text and extracted PDF text, numbered from 1."
+            ),
         ] = None,
         pages: Annotated[
             str | None,
@@ -2069,63 +2089,63 @@ class FileTools:
                 description="PDF page number or inclusive range (for example, 2 or 2-5). When provided, pages are rendered as images."
             ),
         ] = None,
+        page: Annotated[
+            int | None,
+            Field(
+                description="Single PDF page to render, numbered from 1. Choose either page or pages."
+            ),
+        ] = None,
     ) -> ToolOutput:
-        """Read text, PDF, image or video content from a workspace file.
-
-        PDF files return extracted text by default. When pages is provided, the
-        selected PDF pages are rendered as images for direct model inspection.
-        """
-
-        return await _run_owned_thread(
-            self._io_service.read, file_path, limit, offset, pages
+        """Read the file using only the options applicable to its content type."""
+        request = ReadRequest(
+            file_path=file_path, limit=limit, offset=offset, pages=pages, page=page
         )
+        return await _run_owned_thread(self._io_service.read, request)
 
-    def _read(
-        self, file_path: str, limit: int | None, offset: int | None, pages: str | None
-    ) -> ToolOutput:
-        path = resolve_file_path(file_path, self.path_context)
+    def _read(self, request: ReadRequest) -> ToolOutput:
+        path = resolve_file_path(request.file_path, self.path_context)
         if not path.exists():
             _fail(f"file does not exist: {path}", "file_not_found")
         if not path.is_file():
             _fail(f"path is not a file: {path}", "not_a_file")
+
         suffix = path.suffix.lower()
+        if mime := _IMAGE_MIME_TYPES.get(suffix):
+            return self._read_media(path, request.file_path, "image", mime)
+        if mime := _VIDEO_MIME_TYPES.get(suffix):
+            return self._read_media(path, request.file_path, "video", mime)
         if suffix == ".pdf":
+            return self._read_pdf(path, request)
+        return self._read_text_or_binary(path, request)
+
+    def _read_pdf(self, path: Path, request: ReadRequest) -> ToolOutput:
+        pages = request.pages
+        if request.page is not None:
             if pages is not None:
-                if limit is not None or offset is not None:
-                    _fail(
-                        "limit and offset cannot be combined with rendered PDF pages",
-                        "invalid_read_options",
-                    )
-                return _render_pdf_pages(
-                    path,
-                    file_path,
-                    pages,
-                    self.max_media_bytes,
-                    self.max_image_output_bytes,
-                    self.max_image_edge,
-                    self.max_image_pixels,
-                    self.max_pdf_render_pixels,
-                )
-            return _text_output(_read_pdf_text(path, None))
-        if pages:
-            _fail("pages applies only to PDF files", "invalid_page_range")
-        media_type: Literal["image", "video"] | None = None
-        mime_type = _IMAGE_MIME_TYPES.get(suffix)
-        if mime_type is not None:
-            media_type = "image"
-        else:
-            mime_type = _VIDEO_MIME_TYPES.get(suffix)
-            if mime_type is not None:
-                media_type = "video"
-        if media_type is not None:
-            if mime_type is None:  # pragma: no cover - paired by dispatch above
-                raise AssertionError("media dispatch is missing a MIME type")
-            if limit is not None or offset is not None:
-                _fail(
-                    "limit and offset apply only to text files",
-                    "invalid_read_options",
-                )
-            return self._read_media(path, file_path, media_type, mime_type)
+                _fail("Select either page or pages for a PDF", "invalid_read_options")
+            pages = str(request.page)
+        if pages is not None:
+            return _render_pdf_pages(
+                path,
+                request.file_path,
+                pages,
+                self.max_media_bytes,
+                self.max_image_output_bytes,
+                self.max_image_edge,
+                self.max_image_pixels,
+                self.max_pdf_render_pixels,
+            )
+        return _text_output(
+            _read_text_range(
+                _pdf_lines(path),
+                offset=request.offset,
+                limit=request.limit,
+                max_bytes=self.max_read_bytes,
+                numbered=request.offset is not None or request.limit is not None,
+            )
+        )
+
+    def _read_text_or_binary(self, path: Path, request: ReadRequest) -> ToolOutput:
         try:
             with path.open("rb") as stream:
                 sample = stream.read(self.max_read_bytes)
@@ -2136,7 +2156,12 @@ class FileTools:
                         stream, encoding=encoding, errors="replace"
                     ) as text:
                         return _text_output(
-                            _read_text_range(text, offset, limit, self.max_read_bytes)
+                            _read_text_range(
+                                _file_lines(text, self.max_read_bytes),
+                                offset=request.offset,
+                                limit=request.limit,
+                                max_bytes=self.max_read_bytes,
+                            )
                         )
         except OSError as exc:
             raise ToolExecutionError(
@@ -2146,7 +2171,7 @@ class FileTools:
                 retryable=True,
                 side_effect_committed=False,
             ) from exc
-        label = "image" if suffix in _IMAGE_SUFFIXES else "binary"
+        label = "image" if path.suffix.lower() in _IMAGE_SUFFIXES else "binary"
         return _text_output(
             f"[{label} file {path.name}, size {path.stat().st_size} bytes]"
         )

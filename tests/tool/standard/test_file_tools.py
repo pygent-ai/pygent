@@ -133,7 +133,7 @@ def _write_test_video(
 def test_pdf_reader_uses_current_pypdf_backend(tmp_path) -> None:
     path = tmp_path / "blank.pdf"
     _write_blank_pdf(path)
-    assert file_module._read_pdf_text(path, "1") == "--- page 1 ---"
+    assert list(file_module._pdf_lines(path)) == ["--- page 1 ---"]
 
 
 def test_resolve_path_handles_relative_paths(tmp_path):
@@ -206,7 +206,7 @@ def test_read_schema_covers_text_pdf_and_media_options(tmp_path) -> None:
     assert "rendered as images" in definition.description
     assert schema["required"] == ["file_path"]
     assert schema["additionalProperties"] is False
-    assert set(schema["properties"]) == {"file_path", "limit", "offset", "pages"}
+    assert set(schema["properties"]) == {"file_path", "limit", "offset", "page", "pages"}
     assert schema["properties"]["file_path"]["type"] == "string"
     assert "rendered as images" in schema["properties"]["pages"]["description"]
 
@@ -271,6 +271,85 @@ async def test_read_pdf_without_pages_still_extracts_text(tmp_path) -> None:
     assert result.status == "succeeded"
     assert result.output == "--- page 1 ---"
     assert result.content == (ToolResultText("--- page 1 ---"),)
+
+
+@pytest.mark.asyncio
+async def test_read_pdf_text_paginates_across_pages(tmp_path):
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    for word in ("first", "second"):
+        page = writer.add_blank_page(width=150, height=150)
+        font = DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            }
+        )
+        page[NameObject("/Resources")] = DictionaryObject(
+            {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+        )
+        stream = DecodedStreamObject()
+        stream.set_data(f"BT /F1 12 Tf 20 50 Td ({word}) Tj ET".encode())
+        page[NameObject("/Contents")] = stream
+    writer.write(tmp_path / "two.pdf")
+    tools = FileTools(workspace_root=tmp_path)
+    assert await succeeded(tools.read, file_path="two.pdf") == (
+        "--- page 1 ---\nfirst\n\n--- page 2 ---\nsecond"
+    )
+    assert await succeeded(tools.read, file_path="two.pdf", offset=2, limit=3) == (
+        "2|first\n3|\n4|--- page 2 ---\n"
+    )
+    assert await succeeded(tools.read, file_path="two.pdf", offset=5) == "5|second"
+    assert await succeeded(tools.read, file_path="two.pdf", offset=6) == ""
+    bounded = FileTools(workspace_root=tmp_path, max_read_bytes=15)
+    assert "continue with offset=2" in await succeeded(
+        bounded.read, file_path="two.pdf"
+    )
+
+
+@pytest.mark.asyncio
+async def test_read_pdf_single_page_ignores_line_options(tmp_path):
+    _write_blank_pdf(tmp_path / "doc.pdf", page_count=2)
+    tools = FileTools(workspace_root=tmp_path)
+    output = await succeeded(tools.read, file_path="doc.pdf", page=2, offset=0, limit=0)
+    assert [item["page"] for item in output["rendered_pages"]] == [2]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "options, code",
+    [
+        ({"page": 0}, "invalid_page_range"),
+        ({"page": 2}, "page_out_of_range"),
+        ({"pages": "1-21"}, "page_limit_exceeded"),
+        ({"page": 1, "pages": "1-2"}, "invalid_read_options"),
+        ({"offset": 0}, "invalid_read_options"),
+        ({"limit": -1}, "invalid_read_options"),
+    ],
+)
+async def test_read_pdf_validates_selected_mode(tmp_path, options, code):
+    _write_blank_pdf(tmp_path / "doc.pdf")
+    tools = FileTools(workspace_root=tmp_path)
+    result = await invoke_tool(tools.read, {"file_path": "doc.pdf", **options})
+    assert result.status == "failed"
+    assert result.error_code == code
+
+
+@pytest.mark.asyncio
+async def test_read_text_ignores_pdf_selection(tmp_path):
+    (tmp_path / "lines.txt").write_text("one\ntwo\n")
+    tools = FileTools(workspace_root=tmp_path)
+    assert (
+        await succeeded(
+            tools.read, file_path="lines.txt", page=0, pages="invalid", offset=2
+        )
+        == "2|two\n"
+    )
+    for args in ({"offset": 0}, {"limit": -1}):
+        result = await invoke_tool(tools.read, {"file_path": "lines.txt", **args})
+        assert result.error_code == "invalid_read_options"
 
 
 @pytest.mark.asyncio
@@ -348,7 +427,7 @@ async def test_rendered_pdf_pages_reject_empty_page_selection(tmp_path) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("option", [{"limit": 1}, {"offset": 1}])
-async def test_rendered_pdf_pages_reject_text_range_options(tmp_path, option) -> None:
+async def test_rendered_pdf_pages_ignore_text_range_options(tmp_path, option) -> None:
     _write_blank_pdf(tmp_path / "document.pdf")
     tools = FileTools(workspace_root=tmp_path)
 
@@ -357,8 +436,8 @@ async def test_rendered_pdf_pages_reject_text_range_options(tmp_path, option) ->
         {"file_path": "document.pdf", "pages": "1", **option},
     )
 
-    assert result.status == "failed"
-    assert result.error_code == "invalid_read_options"
+    assert result.status == "succeeded"
+    assert result.output["rendered_pages"][0]["page"] == 1
 
 
 @pytest.mark.asyncio
@@ -369,8 +448,19 @@ async def test_rendered_pdf_pages_reject_text_range_options(tmp_path, option) ->
         ("clip.mp4", "video", "video/mp4"),
     ],
 )
+@pytest.mark.parametrize(
+    "options",
+    [
+        {},
+        {"limit": 1, "offset": 1},
+        {"offset": 0},
+        {"page": 1},
+        {"pages": "1-2"},
+        {"page": 0, "pages": "", "offset": -1, "limit": 0},
+    ],
+)
 async def test_read_returns_inline_structured_media_content(
-    tmp_path, monkeypatch, name, media_type, mime_type
+    tmp_path, monkeypatch, name, media_type, mime_type, options
 ) -> None:
     if media_type == "image":
         image = Image.new("RGB", (32, 24), "blue")
@@ -382,7 +472,7 @@ async def test_read_returns_inline_structured_media_content(
     (tmp_path / name).write_bytes(data)
     tools = FileTools(workspace_root=tmp_path)
 
-    result = await invoke_tool(tools.read, {"file_path": name})
+    result = await invoke_tool(tools.read, {"file_path": name, **options})
 
     assert result.status == "succeeded"
     assert result.output["file_path"] == name
@@ -694,7 +784,7 @@ async def test_read_fails_clearly_for_invalid_media(
     (tmp_path / name).write_bytes(data)
     tools = FileTools(workspace_root=tmp_path)
 
-    result = await invoke_tool(tools.read, {"file_path": name})
+    result = await invoke_tool(tools.read, {"file_path": name, "offset": 0, "page": 1})
 
     assert result.status == "failed"
     assert result.error_code == error_code
@@ -731,21 +821,6 @@ async def test_read_rejects_media_paths_outside_workspace(tmp_path, name, data) 
 
     assert result.status == "failed"
     assert result.error_code == "path_outside_workspace"
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("option", [{"limit": 1}, {"offset": 1}])
-async def test_read_rejects_text_ranges_for_media(tmp_path, option) -> None:
-    (tmp_path / "shape.png").write_bytes(b"\x89PNG\r\n\x1a\nfixture")
-    tools = FileTools(workspace_root=tmp_path)
-
-    result = await invoke_tool(
-        tools.read,
-        {"file_path": "shape.png", **option},
-    )
-
-    assert result.status == "failed"
-    assert result.error_code == "invalid_read_options"
 
 
 @pytest.mark.asyncio
@@ -1024,11 +1099,11 @@ async def test_read_uses_requested_schema_and_reads_text_ranges(tmp_path):
     parameters = _parameters(tools.read)
     assert parameters["additionalProperties"] is False
     assert parameters["required"] == ["file_path"]
-    assert set(parameters["properties"]) == {"file_path", "limit", "offset", "pages"}
+    assert set(parameters["properties"]) == {"file_path", "limit", "offset", "page", "pages"}
 
     invalid = await invoke_tool(tools.read, {"file_path": str(target), "limit": 0})
-    assert invalid.status == "rejected"
-    assert invalid.error_kind == "validation_error"
+    assert invalid.status == "failed"
+    assert invalid.error_code == "invalid_read_options"
 
 
 @pytest.mark.asyncio

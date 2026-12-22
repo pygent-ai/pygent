@@ -43,11 +43,11 @@ re-exports are intentionally not provided.
 
 ## Media file tools
 
-Pygent 0.3.19 `read(file_path, limit=None, offset=None, pages=None)` is registered
+The `read(file_path, limit=None, offset=None, pages=None, page=None)` tool is registered
 in both the default Agent toolkit and Runtime executor registry. It reads text,
-extracts PDF text (or renders selected `pages`), and returns native structured
-media blocks for images and MP4 video. Separate `read_image` / `read_video`
-tools are not exposed. Text-only `limit` / `offset` cannot be used with media.
+extracts PDF text or renders selected PDF pages using `page` or `pages`, and
+returns native structured media blocks for images and MP4 video. Line ranges
+apply to text and extracted PDF text. Media reads ignore line ranges.
 pygent_v1's audit projection leaves Pygent's `ToolResult.output` untouched: ordinary
 text reads reach the model as the file text over the provider's plain output
 path, while media reads keep their native structured blocks.
