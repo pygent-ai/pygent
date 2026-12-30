@@ -23,10 +23,13 @@ import sqlite3
 import uuid
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from pygent.agent.pygent_v1.core.paths import project_pygent_root
+from pygent.agent.pygent_v1.schema import RunConfig
 
 TASK_STATUSES = (
     "needs_review",
@@ -69,6 +72,52 @@ def scheduler_db_path(pygent_root: str | Path) -> Path:
 
 def scheduler_keys_dir(user_pygent_root: str | Path) -> Path:
     return Path(user_pygent_root) / "scheduler" / "keys"
+
+
+def scope_id_for_workspace(
+    workspace_root: str | Path, user_pygent_root: str | Path
+) -> str:
+    """Canonical scheduler scope id for one workspace under one user root.
+
+    The scope is the project id that already keys ``<user_root>/projects``:
+    one ``user_pygent_root`` therefore owns one global scheduler database
+    whose rows are partitioned by this id instead of by database file.
+    """
+
+    return project_pygent_root(workspace_root, user_pygent_root).name
+
+
+def scoped_submission_id(scope_id: str, call_id: str) -> str:
+    """Namespace a writer-supplied idempotency id into one scope.
+
+    The global submissions table keys rows by id alone, so the trusted scope
+    prefix is what keeps two projects that reuse the same tool call id from
+    collapsing into one submission.
+    """
+
+    call_id = str(call_id).strip()
+    if not call_id:
+        return ""
+    if not scope_id.strip():
+        raise ValueError("submission id requires scope_id")
+    return f"{scope_id}:{call_id}"
+
+
+def bind_scheduler_payload(
+    config: RunConfig, kind: str, payload: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Bind trusted coordinates before signing; never use event data for routing."""
+    bound = dict(payload)
+    if kind in {"task", "event"}:
+        root = str(Path(config.workspace_root).resolve())
+        bound["scope_id"] = scope_id_for_workspace(root, config.user_pygent_root)
+        if kind == "task":
+            bound.update(workspace_root=root, agent_alias=config.agent_alias)
+            bound["session"] = bound.get("session") or config.scheduler.session
+        else:
+            for key in ("workspace_root", "agent_alias", "source_scope_id"):
+                bound.pop(key, None)
+    return bound
 
 
 def submission_payload(
@@ -137,6 +186,17 @@ class Task:
     origin: str = "user"
     delivery: str = DEFAULT_DELIVERY
     priority: str = DEFAULT_PRIORITY
+    # Trusted target binding: stamped from the verified submission payload at
+    # promotion and never derived from the executing daemon's own workspace.
+    workspace_root: str = ""
+    agent_alias: str = ""
+    scope_id: str = ""
+    # Transient trigger context for one execution (event name and trusted
+    # source scope); never persisted and excluded from equality/hash so store
+    # round-trips stay comparable.
+    event_context: Mapping[str, str] | None = field(
+        default=None, compare=False, repr=False
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -159,6 +219,9 @@ class Task:
             "origin": self.origin,
             "delivery": self.delivery,
             "priority": self.priority,
+            "workspace_root": self.workspace_root,
+            "agent_alias": self.agent_alias,
+            "scope_id": self.scope_id,
         }
 
 
@@ -234,6 +297,11 @@ def _task(row: sqlite3.Row) -> Task:
         origin=origin,
         delivery=delivery,
         priority=priority,
+        workspace_root=(
+            str(row["workspace_root"] or "") if "workspace_root" in keys else ""
+        ),
+        agent_alias=str(row["agent_alias"] or "") if "agent_alias" in keys else "",
+        scope_id=str(row["scope_id"] or "") if "scope_id" in keys else "",
     )
 
 
@@ -254,6 +322,10 @@ def _run(row: sqlite3.Row) -> Run:
 class SchedulerStore:
     def __init__(self, path: str | Path):
         self.path = Path(path)
+
+    @classmethod
+    def from_config(cls, config: RunConfig) -> SchedulerStore:
+        return cls(scheduler_db_path(config.user_pygent_root))
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -307,6 +379,9 @@ class SchedulerStore:
                 origin TEXT NOT NULL DEFAULT 'user',
                 delivery TEXT NOT NULL DEFAULT 'fire-and-forget',
                 priority TEXT NOT NULL DEFAULT 'normal',
+                workspace_root TEXT NOT NULL DEFAULT '',
+                agent_alias TEXT NOT NULL DEFAULT '',
+                scope_id TEXT NOT NULL DEFAULT '',
                 submission_id TEXT
             );
             CREATE INDEX IF NOT EXISTS tasks_due
@@ -353,6 +428,9 @@ class SchedulerStore:
             "origin": "TEXT NOT NULL DEFAULT 'user'",
             "delivery": "TEXT NOT NULL DEFAULT 'fire-and-forget'",
             "priority": "TEXT NOT NULL DEFAULT 'normal'",
+            "workspace_root": "TEXT NOT NULL DEFAULT ''",
+            "agent_alias": "TEXT NOT NULL DEFAULT ''",
+            "scope_id": "TEXT NOT NULL DEFAULT ''",
         }
         for name, definition in trigger_columns.items():
             if name not in columns:
@@ -458,11 +536,15 @@ class SchedulerStore:
         ).fetchone()
         return row is not None
 
-    def pending_submissions(self, *, limit: int = 100) -> list[Submission]:
+    def pending_submissions(
+        self, *, limit: int = 100, include_events: bool = True
+    ) -> list[Submission]:
+        query = "SELECT * FROM submissions WHERE status='unverified' "
+        if not include_events:
+            query += "AND kind != 'event' "
         with self._connect() as connection:
             rows = connection.execute(
-                "SELECT * FROM submissions WHERE status='unverified' "
-                "ORDER BY created_at, id LIMIT ?",
+                query + "ORDER BY created_at, id LIMIT ?",
                 (limit,),
             ).fetchall()
         return [_submission(row) for row in rows]
@@ -521,14 +603,17 @@ class SchedulerStore:
         delivery: str,
         priority: str,
         created_at: datetime,
+        workspace_root: str = "",
+        agent_alias: str = "",
+        scope_id: str = "",
         submission_id: str | None = None,
     ) -> Task:
         connection.execute(
             "INSERT INTO tasks "
             "(id, name, schedule, prompt, prompt_hash, session, source, status, "
             "next_run_at, created_at, updated_at, instructions, origin, delivery, "
-            "priority, submission_id) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "priority, workspace_root, agent_alias, scope_id, submission_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 identifier,
                 name,
@@ -545,6 +630,9 @@ class SchedulerStore:
                 origin,
                 delivery,
                 priority,
+                workspace_root,
+                agent_alias,
+                scope_id,
                 submission_id,
             ),
         )
@@ -568,6 +656,9 @@ class SchedulerStore:
         origin: str = "user",
         delivery: str = DEFAULT_DELIVERY,
         priority: str = DEFAULT_PRIORITY,
+        workspace_root: str = "",
+        agent_alias: str = "",
+        scope_id: str = "",
         created_at: datetime | None = None,
         task_id: str | None = None,
         submission_id: str | None = None,
@@ -594,6 +685,9 @@ class SchedulerStore:
                 delivery=delivery,
                 priority=priority,
                 created_at=now,
+                workspace_root=workspace_root,
+                agent_alias=agent_alias,
+                scope_id=scope_id,
                 submission_id=submission_id,
             )
 
@@ -612,6 +706,9 @@ class SchedulerStore:
         origin: str = "user",
         delivery: str = DEFAULT_DELIVERY,
         priority: str = DEFAULT_PRIORITY,
+        workspace_root: str = "",
+        agent_alias: str = "",
+        scope_id: str = "",
         note: str | None = None,
         created_at: datetime | None = None,
     ) -> Task:
@@ -663,6 +760,9 @@ class SchedulerStore:
                     origin=origin,
                     delivery=delivery,
                     priority=priority,
+                    workspace_root=workspace_root,
+                    agent_alias=agent_alias,
+                    scope_id=scope_id,
                     created_at=now,
                     submission_id=submission_id,
                 )
@@ -1162,11 +1262,14 @@ __all__ = [
     "SchedulerStore",
     "Submission",
     "Task",
+    "bind_scheduler_payload",
     "iso",
     "parse_iso",
     "prompt_hash",
     "scheduler_db_path",
     "scheduler_keys_dir",
+    "scope_id_for_workspace",
+    "scoped_submission_id",
     "submission_payload",
     "utc_now",
 ]

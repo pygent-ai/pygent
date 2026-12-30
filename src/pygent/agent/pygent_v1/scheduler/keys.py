@@ -48,7 +48,7 @@ def load_secret(root: str | Path, source: str) -> bytes:
         value = path.read_text(encoding="utf-8").strip()
     except OSError as exc:
         raise SchedulerKeysMissing(
-            "scheduler keys are not initialized; run `lara scheduler init-keys`"
+            "scheduler keys are not initialized; call init_keys(user_pygent_root)"
         ) from exc
     try:
         return bytes.fromhex(value)

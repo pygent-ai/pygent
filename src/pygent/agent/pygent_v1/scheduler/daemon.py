@@ -2,8 +2,7 @@
 
 The daemon is the only process allowed to write ``tasks`` and ``runs``. It
 polls every ``scheduler.poll_seconds``, claims due tasks with an expiring
-lease, and invokes the Lara CLI in a child process with the inherited
-environment (no scheduler-specific variables are injected).
+lease, and dispatches them to the host's task runner.
 
 Promoted ``tasks`` are the unified trigger bus. The bus carries timer
 triggers, event triggers, and agent-registered intents; a user's direct chat
@@ -23,13 +22,13 @@ import threading
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
 from pygent.agent.pygent_v1.core.io import append_jsonl
-from pygent.agent.pygent_v1.schema import RunConfig
+from pygent.agent.pygent_v1.schema import RunConfig, SchedulerConfig
 
 from .keys import load_secret, verify
 from .message import build_task_message
@@ -44,7 +43,7 @@ from .store import (
     Task,
     iso,
     prompt_hash,
-    scheduler_db_path,
+    scope_id_for_workspace,
     submission_payload,
     utc_now,
 )
@@ -63,28 +62,17 @@ class TaskRunner(Protocol):
     def run(self, task: Task) -> TaskResult: ...
 
 
-def lara_command() -> tuple[str, ...]:
-    """Launch Lara through the module entry point.
-
-    A console script may still point at the pre-split ``lara.cli`` module after
-    the kernel/shell split; ``python -m lara`` always resolves the package
-    layout that owns the scheduler's session command.
-    """
-
-    return (sys.executable, "-m", "pygent_v1")
-
-
 class SubprocessTaskRunner:
-    """Run one task through the Lara CLI in a child process."""
+    """Run host-built argv in the task's workspace without invoking a shell."""
 
     def __init__(
         self,
         *,
-        command: tuple[str, ...] | None = None,
+        command: Callable[[Task, str], tuple[str, ...]],
         timeout: float = 3600.0,
         user_identity: str = "default",
     ) -> None:
-        self.command = command or lara_command()
+        self.command = command
         self.timeout = timeout
         self.user_identity = user_identity
 
@@ -97,11 +85,12 @@ class SubprocessTaskRunner:
             instructions=task.instructions,
             user_message=task.prompt,
             user_identity=self.user_identity,
+            event_context=task.event_context,
         )
-        command = (*self.command, "session", "run", task.session, "-m", message)
         try:
             completed = subprocess.run(
-                command,
+                self.command(task, message),
+                cwd=task.workspace_root,
                 capture_output=True,
                 check=False,
                 text=True,
@@ -110,7 +99,7 @@ class SubprocessTaskRunner:
                 timeout=self.timeout,
                 env=None,
             )
-        except (OSError, subprocess.TimeoutExpired) as exc:
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
             return TaskResult(
                 exit_code=None,
                 output="",
@@ -129,7 +118,7 @@ class SubprocessTaskRunner:
 
 
 class SchedulerDaemon:
-    """Single-agent scheduler process with durable submissions and runs."""
+    """User-wide scheduler process with durable submissions and runs."""
 
     def __init__(
         self,
@@ -140,23 +129,20 @@ class SchedulerDaemon:
         clock: Callable[[], datetime] | None = None,
         sleeper: Callable[[float], None] | None = None,
         alert: Callable[[str], None] | None = None,
-        session_id: str | None = None,
+        policy: SchedulerConfig | None = None,
         lease_seconds: float | None = None,
     ) -> None:
-        self.config = config
-        self.store = store or SchedulerStore(scheduler_db_path(config.pygent_root))
+        self.policy = replace(policy) if policy is not None else SchedulerConfig()
+        self.store = store or SchedulerStore.from_config(config)
         self.user_pygent_root = config.user_pygent_root
-        self.runner = runner or SubprocessTaskRunner(
-            user_identity=config.user_identity
-        )
+        self.runner = runner
         self.clock = clock or (lambda: datetime.now(UTC))
         self.alert_callback = alert
         self.owner = f"scheduler-{uuid.uuid4().hex}"
         self.lease_seconds = lease_seconds or max(
-            60.0, float(config.scheduler.poll_seconds) * 3
+            60.0, self.policy.poll_seconds * 3
         )
-        self.session_id = session_id or config.scheduler.session
-        self.alerts_path = Path(config.pygent_root) / "scheduler" / "alerts.jsonl"
+        self.alerts_path = self.store.path.parent / "alerts.jsonl"
         self.alerts: list[str] = []
         self.alert_sink_error: str | None = None
         self.running = False
@@ -220,7 +206,7 @@ class SchedulerDaemon:
                     self.consecutive_failures = 0
                     self.last_success_at = self.clock()
                     startup = False
-                    delay = float(self.config.scheduler.poll_seconds)
+                    delay = float(self.policy.poll_seconds)
                 if self._stop.is_set():
                     break
                 self.sleeper(delay)
@@ -244,7 +230,7 @@ class SchedulerDaemon:
         return isinstance(exc, OSError)
 
     def _retry_delay(self, failures: int) -> float:
-        base = max(1.0, float(self.config.scheduler.poll_seconds))
+        base = max(1.0, float(self.policy.poll_seconds))
         return min(max(60.0, base), base * (2 ** min(failures - 1, 6)))
 
     def run_once(self, *, now: datetime | None = None, startup: bool = False) -> dict[str, int]:
@@ -252,7 +238,7 @@ class SchedulerDaemon:
         current = now or self.clock()
         self._recover_stale_runs(current)
         submissions = self._process_submissions(current)
-        tasks = self._run_due_tasks(current, startup=startup)
+        tasks = self._run_due_tasks(current, startup=startup) if self.runner is not None else 0
         return {"submissions": submissions, "tasks": tasks}
 
     def _ensure_started(self) -> None:
@@ -334,7 +320,9 @@ class SchedulerDaemon:
         return recovered
 
     def _process_submissions(self, now: datetime) -> int:
-        submissions = self.store.pending_submissions(limit=1000)
+        submissions = self.store.pending_submissions(
+            limit=1000, include_events=self.runner is not None
+        )
         events = []
         processed = 0
         for submission in submissions:
@@ -408,7 +396,7 @@ class SchedulerDaemon:
         )
         status = (
             "approved"
-            if source == "user" or self.config.scheduler.agent_create_enabled
+            if source == "user" or self.policy.agent_create_enabled
             else "needs_review"
         )
         priority = str(payload.get("priority") or DEFAULT_PRIORITY).strip().lower()
@@ -419,13 +407,27 @@ class SchedulerDaemon:
             if priority == "high":
                 priority = DEFAULT_PRIORITY
                 note = "agent-requested-high normalized"
+        root = payload.get("workspace_root", "")
+        alias = payload.get("agent_alias", "")
+        scope = payload.get("scope_id", "")
+        session = payload.get("session")
+        if (
+            not isinstance(session, str)
+            or not session.strip()
+            or not isinstance(root, str)
+            or not Path(root).is_absolute()
+            or not isinstance(alias, str)
+            or not alias.strip()
+            or scope != scope_id_for_workspace(root, self.user_pygent_root)
+        ):
+            raise ValueError("missing or inconsistent scheduler target")
         origin = source if source in TASK_ORIGINS else "user"
         return self.store.promote_task_submission(
             submission_id=submission.id,
             name=name,
             schedule=schedule_text,
             prompt=prompt,
-            session=str(payload.get("session") or self.session_id),
+            session=session,
             source="self" if source in INTERNAL_SOURCES else source,
             status=status,
             next_run_at=next_at,
@@ -433,6 +435,9 @@ class SchedulerDaemon:
             origin=origin,
             delivery=delivery,
             priority=priority,
+            workspace_root=root,
+            agent_alias=alias,
+            scope_id=scope,
             note=note,
             created_at=now,
         )
@@ -471,7 +476,12 @@ class SchedulerDaemon:
         event = str(submission.payload.get("event") or "").strip()
         if not event:
             raise ValueError("event submission requires event")
+        scope = submission.payload.get("scope_id", "")
+        if not isinstance(scope, str) or not scope.strip():
+            raise ValueError("event submission requires scope_id")
         for task in self.store.list_tasks(status="approved"):
+            if task.scope_id != scope:
+                continue
             try:
                 spec = parse_schedule(task.schedule)
             except ValueError:
@@ -503,7 +513,10 @@ class SchedulerDaemon:
                     submission.id, task.id, status="skipped", now=now
                 )
                 continue
-            self._execute_task(claimed, now, missed=False)
+            triggered = replace(
+                claimed, event_context={"event": event, "source_scope_id": scope}
+            )
+            self._execute_task(triggered, now, missed=False)
             self.store.finish_event_delivery(
                 submission.id, task.id, status="done", now=now
             )
@@ -513,7 +526,7 @@ class SchedulerDaemon:
             now=now,
             lease_id=self.owner,
             lease_seconds=self.lease_seconds,
-            limit=self.config.scheduler.max_concurrent,
+            limit=self.policy.max_concurrent,
         )
         if not tasks:
             return 0
@@ -526,7 +539,7 @@ class SchedulerDaemon:
             for task in tasks
         }
         with ThreadPoolExecutor(
-            max_workers=self.config.scheduler.max_concurrent
+            max_workers=self.policy.max_concurrent
         ) as pool:
             futures = [
                 pool.submit(self._execute_task, task, now, missed_by_id[task.id])
@@ -592,6 +605,14 @@ class SchedulerDaemon:
             self._active_tasks.add(task.id)
         try:
             try:
+                assert self.runner is not None
+                root = Path(task.workspace_root)
+                if not root.is_absolute() or not root.is_dir():
+                    raise ValueError(f"missing workspace_root: {task.workspace_root!r}")
+                if not task.agent_alias.strip() or not task.session.strip():
+                    raise ValueError("missing agent_alias or session")
+                if task.scope_id != scope_id_for_workspace(root, self.user_pygent_root):
+                    raise ValueError("scheduler workspace scope mismatch")
                 result = self.runner.run(task)
             except Exception as exc:  # noqa: BLE001 - a failed task must become an audit run
                 result = TaskResult(
@@ -653,5 +674,4 @@ __all__ = [
     "SubprocessTaskRunner",
     "TaskResult",
     "TaskRunner",
-    "lara_command",
 ]

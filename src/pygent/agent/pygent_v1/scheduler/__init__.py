@@ -1,4 +1,4 @@
-"""pygent_v1's independent, single-agent scheduler subsystem."""
+"""pygent_v1's independent, multi-workspace scheduler subsystem."""
 
 from .daemon import SchedulerDaemon, SubprocessTaskRunner, TaskResult, TaskRunner
 from .keys import canonical_payload, init_keys, load_secret, sign, verify
@@ -9,8 +9,11 @@ from .store import (
     SchedulerStore,
     Submission,
     Task,
+    bind_scheduler_payload,
     scheduler_db_path,
     scheduler_keys_dir,
+    scope_id_for_workspace,
+    scoped_submission_id,
     submission_payload,
 )
 from .tools import (
@@ -36,6 +39,7 @@ __all__ = [
     "TaskResult",
     "TaskRunner",
     "advance",
+    "bind_scheduler_payload",
     "build_task_message",
     "canonical_payload",
     "init_keys",
@@ -44,6 +48,8 @@ __all__ = [
     "parse_schedule",
     "scheduler_db_path",
     "scheduler_keys_dir",
+    "scope_id_for_workspace",
+    "scoped_submission_id",
     "sign",
     "submission_payload",
     "verify",

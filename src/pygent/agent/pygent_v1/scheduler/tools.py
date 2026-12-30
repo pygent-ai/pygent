@@ -24,7 +24,12 @@ from pygent.tool.executors import ToolExecutionContext
 
 from .keys import load_secret, sign
 from .schedule import parse_schedule
-from .store import SchedulerStore, scheduler_db_path, submission_payload
+from .store import (
+    SchedulerStore,
+    bind_scheduler_payload,
+    scoped_submission_id,
+    submission_payload,
+)
 
 
 def _spec(
@@ -109,7 +114,7 @@ class SchedulerToolExecutor:
         store: SchedulerStore | None = None,
     ) -> None:
         self.config = config
-        self.store = store or SchedulerStore(scheduler_db_path(config.pygent_root))
+        self.store = store or SchedulerStore.from_config(config)
         self.user_pygent_root = config.user_pygent_root
         self.sandbox_support = SandboxExecutorSupport(
             profiles=("agent",),
@@ -131,15 +136,14 @@ class SchedulerToolExecutor:
         submission_id = str(
             getattr(call, "idempotency_key", None) or getattr(call, "call_id", "")
         )
+        payload: dict[str, Any]
         if name == "schedule_task":
             payload = {
                 "name": str(arguments.get("name") or ""),
                 "schedule": str(arguments.get("schedule") or ""),
                 "prompt": str(arguments.get("prompt") or ""),
                 "instructions": str(arguments.get("instructions") or ""),
-                "session": str(
-                    arguments.get("session") or self.config.scheduler.session
-                ),
+                "session": arguments.get("session"),
                 "priority": str(arguments.get("priority") or "normal"),
             }
             if not payload["name"].strip():
@@ -147,38 +151,28 @@ class SchedulerToolExecutor:
             if not payload["prompt"].strip():
                 raise ValueError("schedule_task.prompt must be non-empty")
             parse_schedule(payload["schedule"])
-            signature = sign(
-                submission_payload("task", "agent", payload), secret
-            )
-            submission = await asyncio.to_thread(
-                self.store.submit,
-                kind="task",
-                source="agent",
-                payload=payload,
-                signature=signature,
-                submission_id=submission_id or None,
-            )
-            return submission.to_dict()
-        if name == "emit_event":
-            event_payload: dict[str, Any] = {
+            kind = "task"
+        elif name == "emit_event":
+            kind = "event"
+            payload = {
                 "event": str(arguments.get("event") or ""),
                 "data": arguments.get("data") or {},
             }
-            if not event_payload["event"].strip():
+            if not payload["event"].strip():
                 raise ValueError("emit_event.event must be non-empty")
-            signature = sign(
-                submission_payload("event", "agent", event_payload), secret
-            )
-            submission = await asyncio.to_thread(
-                self.store.submit,
-                kind="event",
-                source="agent",
-                payload=event_payload,
-                signature=signature,
-                submission_id=submission_id or None,
-            )
-            return submission.to_dict()
-        raise ValueError(f"unsupported scheduler tool {name!r}")
+        else:
+            raise ValueError(f"unsupported scheduler tool {name!r}")
+        bound = bind_scheduler_payload(self.config, kind, payload)
+        signature = sign(submission_payload(kind, "agent", bound), secret)
+        submission = await asyncio.to_thread(
+            self.store.submit,
+            kind=kind,
+            source="agent",
+            payload=bound,
+            signature=signature,
+            submission_id=scoped_submission_id(bound["scope_id"], submission_id) or None,
+        )
+        return submission.to_dict()
 
 
 __all__ = [

@@ -20,8 +20,9 @@ from pygent.agent.pygent_v1.scheduler.keys import (
 )
 from pygent.agent.pygent_v1.scheduler.store import (
     SchedulerStore,
+    bind_scheduler_payload,
     prompt_hash,
-    scheduler_db_path,
+    scope_id_for_workspace,
     submission_payload,
 )
 from pygent.agent.pygent_v1.schema import RunConfig
@@ -38,6 +39,7 @@ class _Runner:
 
 
 def _config(tmp_path: Path, *, agent_create_enabled: bool = False) -> RunConfig:
+    (tmp_path / "workspace").mkdir(exist_ok=True)
     return RunConfig(
         workspace_root=str(tmp_path / "workspace"),
         user_pygent_root=str(tmp_path / "user"),
@@ -50,18 +52,27 @@ def _config(tmp_path: Path, *, agent_create_enabled: bool = False) -> RunConfig:
     )
 
 
+def _target(tmp_path: Path) -> dict[str, str]:
+    config = _config(tmp_path)
+    return {
+        "workspace_root": config.workspace_root,
+        "agent_alias": config.agent_alias,
+        "scope_id": scope_id_for_workspace(config.workspace_root, config.user_pygent_root),
+    }
+
+
 def _daemon(
     tmp_path: Path, *, agent_create_enabled: bool = False, runner: _Runner | None = None
 ) -> tuple[SchedulerDaemon, SchedulerStore, Path]:
     config = _config(tmp_path, agent_create_enabled=agent_create_enabled)
-    store = SchedulerStore(scheduler_db_path(config.pygent_root))
+    store = SchedulerStore.from_config(config)
     store.migrate()
     init_keys(config.user_pygent_root)
     daemon = SchedulerDaemon(
         config,
         store=store,
         runner=runner or _Runner(),
-        session_id="scheduler-session",
+        policy=config.scheduler,
     )
     return daemon, store, Path(config.user_pygent_root)
 
@@ -84,6 +95,7 @@ def _submit(
     payload: Mapping[str, object],
     signature: str | None = None,
 ) -> str:
+    payload = bind_scheduler_payload(_config(user_root.parent), kind, payload)
     signed = (
         signature
         if signature is not None
@@ -183,6 +195,7 @@ def test_missed_due_task_runs_once_and_advances(tmp_path: Path) -> None:
     daemon, store, _user_root = _daemon(tmp_path)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="missed",
         schedule="every 1h",
         prompt="run me",
@@ -202,6 +215,7 @@ def test_single_at_task_terminates_after_run(tmp_path: Path) -> None:
     daemon, store, _user_root = _daemon(tmp_path)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="once",
         schedule="at 2026-01-01T11:00:00+00:00",
         prompt="run once",
@@ -219,6 +233,7 @@ def test_changed_prompt_hash_rejects_and_alerts(tmp_path: Path) -> None:
     daemon, store, _user_root = _daemon(tmp_path)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="tampered",
         schedule="every 1h",
         prompt="original",
@@ -244,6 +259,7 @@ def test_control_submission_updates_task_status(tmp_path: Path) -> None:
     daemon, store, user_root = _daemon(tmp_path)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="review",
         schedule="daily 09:00",
         prompt="review",
@@ -268,6 +284,7 @@ def test_event_submission_triggers_on_task(tmp_path: Path) -> None:
     daemon, store, user_root = _daemon(tmp_path, runner=runner)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="event",
         schedule="on build",
         prompt="event run",
@@ -294,6 +311,7 @@ def test_run_forever_processes_one_loop_and_stops(tmp_path: Path) -> None:
     daemon, store, _user_root = _daemon(tmp_path, runner=runner)
     now = datetime.now(UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="loop",
         schedule="every 1h",
         prompt="run loop",
@@ -309,7 +327,7 @@ def test_run_forever_processes_one_loop_and_stops(tmp_path: Path) -> None:
 
 def test_default_session_is_scheduler_name(tmp_path: Path) -> None:
     config = _config(tmp_path)
-    store = SchedulerStore(scheduler_db_path(config.pygent_root))
+    store = SchedulerStore.from_config(config)
     store.migrate()
     init_keys(config.user_pygent_root)
     daemon = SchedulerDaemon(config, store=store, runner=_Runner())
@@ -401,6 +419,8 @@ def test_internal_timer_and_event_submissions_are_unsigned(
         kind="task",
         origin="timer",
         payload={
+            **_target(tmp_path),
+            "session": "scheduler",
             "name": "timer-intent",
             "schedule": "every 1h",
             "prompt": "tick",
@@ -412,6 +432,8 @@ def test_internal_timer_and_event_submissions_are_unsigned(
         kind="task",
         origin="event",
         payload={
+            **_target(tmp_path),
+            "session": "scheduler",
             "name": "event-intent",
             "schedule": "on build",
             "prompt": "build",
@@ -519,6 +541,7 @@ def test_alert_failure_does_not_abort_task_execution(
     daemon, store, _user_root = _daemon(tmp_path, runner=runner)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="fails",
         schedule="every 1h",
         prompt="fail",
@@ -573,6 +596,7 @@ def test_transient_poll_error_recovers_and_runs_task(
     daemon, store, _user_root = _daemon(tmp_path, runner=runner)
     now = datetime.now(UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="recover",
         schedule="every 1h",
         prompt="run after recovery",
@@ -584,11 +608,11 @@ def test_transient_poll_error_recovers_and_runs_task(
     original = store.pending_submissions
     calls: list[int] = []
 
-    def flaky(*, limit: int = 100):  # type: ignore[no-untyped-def]
+    def flaky(*, limit: int = 100, include_events: bool = True):  # type: ignore[no-untyped-def]
         calls.append(1)
         if len(calls) == 1:
             raise sqlite3.OperationalError("disk I/O error")
-        return original(limit=limit)
+        return original(limit=limit, include_events=include_events)
 
     monkeypatch.setattr(store, "pending_submissions", flaky)
     delays: list[float] = []
@@ -618,6 +642,7 @@ def test_run_finalize_failure_is_interrupted_without_reexecution(
     daemon, store, _user_root = _daemon(tmp_path, runner=runner)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="interrupt",
         schedule="every 1h",
         prompt="run once",
@@ -656,6 +681,7 @@ def test_stale_event_run_is_interrupted_on_next_poll(
     daemon, store, _user_root = _daemon(tmp_path, runner=runner)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     task = store.create_task(
+        **_target(tmp_path),
         name="event",
         schedule="on build",
         prompt="event run",
@@ -693,6 +719,7 @@ def test_event_mark_failure_does_not_replay_delivery(
     daemon, store, user_root = _daemon(tmp_path, runner=runner)
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     store.create_task(
+        **_target(tmp_path),
         name="event",
         schedule="on build",
         prompt="event run",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 from pygent.agent.pygent_v1.core.prompt import Prompt
@@ -27,9 +28,15 @@ def build_task_message(
     instructions: str,
     user_message: str,
     user_identity: str = "default",
+    event_context: Mapping[str, str] | None = None,
     now: datetime | None = None,
 ) -> str:
-    """Build the ``<task-context>`` message for one scheduler execution."""
+    """Build the ``<task-context>`` message for one scheduler execution.
+
+    ``event_context`` carries the trusted trigger coordinates of an event-run
+    (event name and source scope id); the event ``data`` object is never
+    rendered here.
+    """
 
     timestamp = (now or datetime.now(UTC)).astimezone(UTC)
     instruction_body = SCHEDULER_GUIDANCE
@@ -37,15 +44,21 @@ def build_task_message(
         instruction_body = f"{instruction_body}\n\n{instructions}"
     time_block = Prompt(f"  {format_current_time_line(timestamp)}").wrap("time")
     instructions_block = Prompt(instruction_body).wrap("instructions", indent="  ")
-    body = "\n".join(
-        (
-            f"  {Prompt.self_closing('task', id=task_id, name=name, source=source)}",
-            f"  <user-identity>{Prompt(user_identity).escape()}</user-identity>",
-            _indent(str(time_block)),
-            _indent(str(instructions_block)),
-            f"  <user-message>{Prompt(user_message).escape()}</user-message>",
+    blocks = [
+        f"  {Prompt.self_closing('task', id=task_id, name=name, source=source)}",
+        f"  <user-identity>{Prompt(user_identity).escape()}</user-identity>",
+        _indent(str(time_block)),
+        _indent(str(instructions_block)),
+    ]
+    if event_context is not None:
+        trigger = Prompt.self_closing(
+            "event-context",
+            event=event_context["event"],
+            source_scope_id=event_context["source_scope_id"],
         )
-    )
+        blocks.append(f"  {trigger}")
+    blocks.append(f"  <user-message>{Prompt(user_message).escape()}</user-message>")
+    body = "\n".join(blocks)
     return str(Prompt(body).wrap("task-context"))
 
 
