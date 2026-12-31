@@ -15,6 +15,7 @@ from pygent.agent.pygent_v1.tracing import (
     EventStore,
     read_snapshot_content,
 )
+from pygent.agent.pygent_v1.tracing.diffing import MAX_DIFF_SNAPSHOT_BYTES
 from pygent.runtime.codec import tool_task_to_dict
 from pygent.tool import ToolResult as PygentToolResult
 
@@ -134,6 +135,49 @@ class FileEffectTracker:
             )
         return snapshots
 
+    def capture_before_state(
+        self, tool_name: str, args: dict[str, Any]
+    ) -> dict[str, FileSnapshot]:
+        """Capture the pre-mutation state of a write-type call's declared target.
+
+        The map is total over the declared path: a real snapshot when the file
+        exists, an explicit missing marker when it does not. Targeted diffs run
+        on this evidence instead of inferring existence from baseline absence.
+        """
+        if tool_name not in {"write", "edit"}:
+            return {}
+        path = self._path_from_args(args, allow_outside_workspace=True)
+        if path is None:
+            return {}
+        target = Path(path)
+        try:
+            stat = target.stat()
+        except OSError:
+            return {path: FileSnapshot(path=path, exists=False, kind="missing")}
+        kind: Literal["file", "dir", "other"] = (
+            "dir" if target.is_dir() else "file" if target.is_file() else "other"
+        )
+        snapshot = FileSnapshot(
+            path=path, exists=True, kind=kind,
+            size=stat.st_size, mtime_ns=stat.st_mtime_ns,
+        )
+        if kind == "file" and stat.st_size > MAX_DIFF_SNAPSHOT_BYTES:
+            snapshot.content_unavailable_reason = "file exceeds max snapshot size"
+        elif kind == "file":
+            try:
+                digest = hashlib.sha256()
+                with target.open("rb") as handle:
+                    for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                        digest.update(chunk)
+                snapshot.content_hash = digest.hexdigest()
+                content = read_snapshot_content(target)
+                snapshot.content = content.content
+                snapshot.content_available = content.available
+                snapshot.content_unavailable_reason = content.reason
+            except OSError as error:
+                snapshot.content_unavailable_reason = str(error)
+        return {path: snapshot}
+
     def declared_effects(
         self,
         tool_name: str,
@@ -191,50 +235,54 @@ class FileEffectTracker:
         *,
         tool_name: str,
         tool_call_id: str,
+        before_complete: bool = False,
     ) -> list[FileEffect]:
         effects: list[FileEffect] = []
         for path in sorted(set(before) | set(after)):
             before_snapshot = before.get(path)
             after_snapshot = after.get(path)
-            if before_snapshot is None and after_snapshot is not None:
-                effects.append(
-                    FileEffect(
-                        type="file.write",
-                        path=path,
-                        tool_call_id=tool_call_id,
-                        tool_name=tool_name,
-                        detected_by=["snapshot_diff"],
-                        confidence="observed",
-                        after_hash=after_snapshot.content_hash,
-                        before_exists=False,
-                        after_exists=True,
-                        after_content=after_snapshot.content,
-                        after_content_available=after_snapshot.content_available,
-                        after_content_unavailable_reason=after_snapshot.content_unavailable_reason,
+            if before_snapshot is None:
+                # Absence is evidence of creation only when the before side
+                # observed the whole scope; otherwise the pre-state is unknown
+                # and the declared effect stands.
+                if before_complete and after_snapshot is not None:
+                    effects.append(
+                        self._creation_effect(
+                            after_snapshot, tool_name=tool_name,
+                            tool_call_id=tool_call_id,
+                        )
                     )
-                )
-            elif before_snapshot is not None and after_snapshot is None:
-                effects.append(
-                    FileEffect(
-                        type="file.delete",
-                        path=path,
-                        tool_call_id=tool_call_id,
-                        tool_name=tool_name,
-                        detected_by=["snapshot_diff"],
-                        confidence="observed",
-                        before_hash=before_snapshot.content_hash,
-                        before_exists=True,
-                        after_exists=False,
-                        before_content=before_snapshot.content,
-                        before_content_available=before_snapshot.content_available,
-                        before_content_unavailable_reason=before_snapshot.content_unavailable_reason,
+                continue
+            if not before_snapshot.exists:
+                # Captured pre-mutation evidence: the call created the file.
+                if after_snapshot is not None:
+                    effects.append(
+                        self._creation_effect(
+                            after_snapshot, tool_name=tool_name,
+                            tool_call_id=tool_call_id,
+                        )
                     )
-                )
-            elif (
-                before_snapshot is not None
-                and after_snapshot is not None
-                and before_snapshot.content_hash != after_snapshot.content_hash
-            ):
+                continue
+            if after_snapshot is None:
+                if before_snapshot.kind == "file":
+                    effects.append(
+                        FileEffect(
+                            type="file.delete",
+                            path=path,
+                            tool_call_id=tool_call_id,
+                            tool_name=tool_name,
+                            detected_by=["snapshot_diff"],
+                            confidence="observed",
+                            before_hash=before_snapshot.content_hash,
+                            before_exists=True,
+                            after_exists=False,
+                            before_content=before_snapshot.content,
+                            before_content_available=before_snapshot.content_available,
+                            before_content_unavailable_reason=before_snapshot.content_unavailable_reason,
+                        )
+                    )
+                continue
+            if before_snapshot.content_hash != after_snapshot.content_hash:
                 effects.append(
                     FileEffect(
                         type="file.edit",
@@ -257,6 +305,24 @@ class FileEffectTracker:
                 )
         return sorted(
             effects, key=lambda effect: (_effect_type_order(effect.type), effect.path)
+        )
+
+    def _creation_effect(
+        self, after_snapshot: FileSnapshot, *, tool_name: str, tool_call_id: str
+    ) -> FileEffect:
+        return FileEffect(
+            type="file.write",
+            path=after_snapshot.path,
+            tool_call_id=tool_call_id,
+            tool_name=tool_name,
+            detected_by=["snapshot_diff"],
+            confidence="observed",
+            after_hash=after_snapshot.content_hash,
+            before_exists=False,
+            after_exists=True,
+            after_content=after_snapshot.content,
+            after_content_available=after_snapshot.content_available,
+            after_content_unavailable_reason=after_snapshot.content_unavailable_reason,
         )
 
     def merge_effects(
@@ -449,6 +515,28 @@ class FileEffectTracker:
         return paths
 
 
+class PreparedWriteSnapshots:
+    """Opaque per-batch holder for pre-mutation write-target captures.
+
+    The audit module fills it before the tool batch executes and the observer
+    consumes exactly one entry per audited call, so module definitions stay
+    frozen while the capture state lives behind a trusted live resource.
+    """
+
+    def __init__(self) -> None:
+        self._snapshots: dict[str, dict[str, FileSnapshot]] = {}
+
+    def reset(self) -> None:
+        self._snapshots = {}
+
+    def prepare(self, call_id: str, snapshots: dict[str, FileSnapshot]) -> None:
+        if snapshots:
+            self._snapshots[call_id] = snapshots
+
+    def take(self, call_id: str) -> dict[str, FileSnapshot]:
+        return self._snapshots.pop(call_id, {})
+
+
 class ToolObserver:
     def __init__(
         self,
@@ -459,6 +547,7 @@ class ToolObserver:
         defer_file_effects: bool = False,
         allow_read_outside_workspace: bool = True,
         root_ignored_dirs: Iterable[str] = (),
+        prepared_snapshots: PreparedWriteSnapshots | None = None,
     ):
         self.store = store
         self.defer_file_effects = defer_file_effects
@@ -474,6 +563,7 @@ class ToolObserver:
             if track_file_effects and workspace_root is not None
             else None
         )
+        self._prepared_snapshots = prepared_snapshots or PreparedWriteSnapshots()
 
     def record_framework_result(
         self,
@@ -502,6 +592,7 @@ class ToolObserver:
             if self.file_effect_tracker is not None
             else []
         )
+        before_snapshots = self._prepared_snapshots.take(result.call_id)
         deferred_job: DeferredFileEffectJob | None = None
         if self.defer_file_effects and result.status != "detached":
             requires_snapshot = _tool_requires_deferred_snapshot(name, args)
@@ -520,6 +611,7 @@ class ToolObserver:
                     turn_id=turn_id,
                     declared=declared,
                     include_declared=result.status == "succeeded",
+                    before_snapshots=before_snapshots,
                 )
 
         if result.status == "detached":
@@ -566,6 +658,7 @@ class ToolObserver:
         turn_id: str | None,
         declared: list[FileEffect],
         include_declared: bool = True,
+        before_snapshots: dict[str, FileSnapshot] | None = None,
     ) -> DeferredFileEffectJob | None:
         requires_snapshot = _tool_requires_deferred_snapshot(tool_name, args)
         if not requires_snapshot and (not include_declared or not declared):
@@ -578,6 +671,7 @@ class ToolObserver:
             declared=declared,
             include_declared=include_declared,
             requires_snapshot=requires_snapshot,
+            before_snapshots=before_snapshots or {},
         )
 
 

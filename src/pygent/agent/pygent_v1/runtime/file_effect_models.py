@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
@@ -58,6 +58,10 @@ class DeferredFileEffectJob:
     declared: list[FileEffect]
     include_declared: bool = True
     requires_snapshot: bool = True
+    # Pre-mutation snapshots of this job's write targets, captured before the
+    # tool executed. The map is total over each declared path: a real snapshot
+    # or an explicit missing marker, so targeted diffs never guess existence.
+    before_snapshots: dict[str, FileSnapshot] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -68,6 +72,10 @@ class DeferredFileEffectJob:
             "declared": [asdict(effect) for effect in self.declared],
             "include_declared": self.include_declared,
             "requires_snapshot": self.requires_snapshot,
+            "before_snapshots": {
+                path: asdict(snapshot)
+                for path, snapshot in self.before_snapshots.items()
+            },
         }
 
     @classmethod
@@ -80,6 +88,11 @@ class DeferredFileEffectJob:
             declared=[FileEffect(**effect) for effect in data.get("declared", [])],
             include_declared=bool(data.get("include_declared", True)),
             requires_snapshot=bool(data.get("requires_snapshot", True)),
+            before_snapshots={
+                str(path): FileSnapshot(**snapshot)
+                for path, snapshot in (data.get("before_snapshots") or {}).items()
+                if isinstance(snapshot, dict)
+            },
         )
 
 

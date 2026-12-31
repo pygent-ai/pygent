@@ -22,7 +22,11 @@ from pygent.agent.pygent_v1.runtime.model_output import ModelOutput
 from pygent.agent.pygent_v1.runtime.realtime.envelope import EXCHANGE_MESSAGE_KIND
 from pygent.agent.pygent_v1.runtime.realtime.injection import RealtimeNudgeModule
 from pygent.agent.pygent_v1.runtime.reminders import ReminderService
-from pygent.agent.pygent_v1.runtime.tools import ToolObserver
+from pygent.agent.pygent_v1.runtime.tools import (
+    FileEffectTracker,
+    PreparedWriteSnapshots,
+    ToolObserver,
+)
 from pygent.agent.pygent_v1.schema import RunConfig
 from pygent.agent.pygent_v1.sessions import SessionManager
 from pygent.agent.pygent_v1.tracing import EventStore
@@ -535,12 +539,43 @@ class ConversationCheckpointModelModule(Module[Message, AIMessage]):
 
 class ToolAuditModule(Module[ToolMessage, ToolMessage]):
     execution_requirements = MANAGED_EFFECT_RECOVERY
-    trusted_live_resource_attributes = ("config", "bash_tasks")
+    trusted_live_resource_attributes = ("config", "bash_tasks", "write_captures")
 
     def __init__(self, config: RunConfig, *, bash_tasks: BashTaskObservations | None = None) -> None:
         super().__init__()
         self.config = config
         self.bash_tasks = bash_tasks
+        # Pre-mutation write-target captures for the current tool batch, keyed
+        # by model call id; the holder keeps the module definition freezable.
+        self.write_captures = PreparedWriteSnapshots()
+
+    async def prepare_write_effects(self, message: AIMessage, context: PygentContext) -> None:
+        """Capture each declared write target's state before the batch executes.
+
+        Targeted diffs then run on captured evidence: a missing baseline can no
+        longer misreport an existing file as newly created.
+        """
+        tracker = FileEffectTracker(
+            workspace_root=self.config.workspace_root,
+            store=EventStore(context.case_run_ref),
+            allow_read_outside_workspace=self.config.allow_read_outside_workspace,
+            root_ignored_dirs=(self.config.workspace_runtime_dir,),
+        )
+
+        def capture() -> None:
+            self.write_captures.reset()
+            for call in message.tool_calls:
+                if call.name not in {"write", "edit"}:
+                    continue
+                arguments = plain_data(call.arguments)
+                if not isinstance(arguments, dict):
+                    continue
+                self.write_captures.prepare(
+                    call.call_id,
+                    tracker.capture_before_state(call.name, arguments),
+                )
+
+        await asyncio.to_thread(capture)
 
     async def forward(
         self, message: ToolMessage, context: PygentContext
@@ -565,6 +600,7 @@ class ToolAuditModule(Module[ToolMessage, ToolMessage]):
                 defer_file_effects=True,
                 allow_read_outside_workspace=self.config.allow_read_outside_workspace,
                 root_ignored_dirs=(self.config.workspace_runtime_dir,),
+                prepared_snapshots=self.write_captures,
             )
             model_output = ModelOutput(
                 observer.store.run_dir / "tool_outputs",
@@ -806,6 +842,7 @@ class PreparedToolModule(Module[AIMessage, ToolMessage]):
     ) -> tuple[ToolMessage, PygentContext]:
         if self.audit.bash_tasks is not None and any(call.name == "bash" for call in message.tool_calls):
             await self.audit.bash_tasks.prepare(context)
+        await self.audit.prepare_write_effects(message, context)
         tool_message, tool_context = await self.tools(message, context)
         projection_context = tool_context + message
         tool_message, projection_context = await self.audit(

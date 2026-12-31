@@ -147,18 +147,26 @@ def _process_file_effect_batch(batch: DeferredFileEffectBatch) -> None:
             path: snapshot for path, snapshot in baseline.items()
             if (path in targets if targets is not None else not tracker._is_ignored(Path(path)))
         }
-    if baseline is None:
-        tracker.append_effects(declared, turn_id=batch.turn_id)
-    else:
+    # Pre-mutation captures are authoritative evidence for their targets and
+    # override whatever the shadow baseline believes.
+    before = dict(baseline or {})
+    for job in batch.jobs:
+        before.update(job.before_snapshots)
+    if before:
         snapshot_jobs = [job for job in batch.jobs if job.requires_snapshot]
         owner = snapshot_jobs[0] if len(snapshot_jobs) == 1 else None
         observed = tracker.observed_effects(
-            baseline,
+            before,
             current,
             tool_name=owner.tool_name if owner is not None else "tool_batch",
             tool_call_id=owner.tool_call_id if owner is not None else batch.batch_id,
+            # Only a complete baseline observation may infer creation from
+            # absence; targeted diffs run on captured evidence instead.
+            before_complete=not targeted and was_complete,
         )
         tracker.append_effects(tracker.merge_effects(declared, observed), turn_id=batch.turn_id)
+    else:
+        tracker.append_effects(declared, turn_id=batch.turn_id)
     if targeted:
         # Preserve unrelated entries for later full scans.
         merged = {path: snapshot for path, snapshot in stored_baseline.items() if targets is not None and path not in targets}
